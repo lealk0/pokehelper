@@ -358,3 +358,21 @@ dialog .artSprite {
 .art input[hidden] {
   display: none;
 }
+.credits {
+  margin: 0.8em 0;
+  color: #b3c1d9;
+  font-size: 0.86em;
+}
+.credits summary {
+  cursor: pointer;
+  color: var(--cyan);
+}
+.credits pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  max-height: 40dvh;
+  overflow: auto;
+  padding-block: 0.8em;
+  line-height: 1.4;
+}

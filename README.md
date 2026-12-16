@@ -1,4 +1,4 @@
-# PokeHelper · 0.3.0
+# PokeHelper · 0.4.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -22,6 +22,12 @@ Busca por nombre en inglés o español, con o sin acentos, o por número exacto.
 
 Para regenerar los datos, usa `python scripts/dex.py /ruta/a/pokeapi/data/v2/csv` y luego `npm test`. Los JSON quedan incluidos en el APK.
 
+## Sprites integrados
+
+La app incluye gráficos para las 1025 especies desde el primer inicio. Las páginas de la Pokédex y el combate cargan grupos locales de 40 especies bajo demanda. Los 37 retratos con movimiento sustituyen a las animaciones de cuerpo completo que faltaban. Hay cuatro variantes disponibles en lugar de la forma base (0668, 0870, 0999 y 1008).
+
+Revisa **Ajustes → Créditos de sprites** o el [listado por especie](src/CREDITOS.txt). Gráficos de PMD SpriteCollab. Uso no comercial y atribución obligatoria. Los retratos y algunos cuadros estáticos llevan un desplazamiento de un píxel. Se conservan las vistas frontal y diagonales y los tiempos de las secuencias.
+
 ## Sprites propios
 
 Abre **Ajustes → Importar ZIP**. Puedes añadir lotes de imágenes autorizadas de hasta 64 MB por ZIP. El nombre numérico corresponde al número nacional entre 1 y 1025. El importador admite ceros iniciales.
@@ -31,7 +37,7 @@ Abre **Ajustes → Importar ZIP**. Puedes añadir lotes de imágenes autorizadas
 - Para hojas más complejas, usa `0025/Idle-Anim.png` con `0025/AnimData.xml` en la misma carpeta. Se lee la animación Idle con FrameWidth, FrameHeight y Durations en unidades de 1/60 s. Se aceptan una u ocho filas.
 - Solo se carga una imagen por número. Usa las formas predeterminadas. Los archivos no compatibles se omiten. Cada imagen debe pesar como máximo 2 MB y el total extraído no puede superar 96 MB.
 
-La app guarda las imágenes en IndexedDB en este dispositivo. Importar otro lote reemplaza solo los números incluidos. Las imágenes del navegador y del APK se guardan por separado. Conserva el ZIP original para reinstalaciones. Usa **Borrar sprites** para volver a los ejemplos. Los sprites no incluidos conservan los diseños provisionales.
+La app guarda las imágenes en IndexedDB en este dispositivo. Importar otro lote reemplaza solo los números incluidos. Las imágenes del navegador y del APK se guardan por separado. Conserva el ZIP original para reinstalaciones. Usa **Restaurar originales** para quitar las personalizaciones. Los números sin personalizar usan los sprites incluidos.
 
 ## Desarrollo
 
@@ -45,8 +51,8 @@ Con JDK 21 y Android SDK 35, después de compilar la web, ejecuta `npm run andro
 
 ## Alcance
 
-React + TypeScript + Tailwind. La Pokédex Nacional contiene las 1025 especies de las generaciones I a IX, una forma predeterminada por especie. Las barras usan una escala común de 255. Las debilidades se basan solo en los tipos. Los perfiles son selectores de datos de prueba, sin verificación de compatibilidad. src/Sprite.tsx dibuja criaturas originales provisionales. Las preferencias y el par de especies se guardan en localStorage. Sin servicios externos en ejecución. El APK incluye la interfaz y los datos locales para uso sin conexión. Sin captura, OCR ni pruebas en consola física. En una integración futura, el proveedor nativo deberá entregar identificadores de especie validados independientemente para cada lado.
+React + TypeScript + Tailwind. La Pokédex Nacional contiene las 1025 especies de las generaciones I a IX, una forma predeterminada por especie. Las barras usan una escala común de 255. Las debilidades se basan solo en los tipos. Los perfiles son selectores de datos de prueba, sin verificación de compatibilidad. Los paquetes locales están en public/art. Las preferencias y el par de especies se guardan en localStorage. Sin servicios externos en ejecución. El APK incluye la interfaz y los datos locales para uso sin conexión. Sin captura, OCR ni pruebas en consola física. En una integración futura, el proveedor nativo deberá entregar identificadores de especie validados independientemente para cada lado.
 
 ## Créditos
 
-Datos de [PokeAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv). Proyecto independiente sin afiliación oficial con Pokémon. Pixelify Sans vía Fontsource (SIL OFL 1.1, ver public/Pixelify-Sans-LICENSE.txt). No se incluyen ilustraciones de terceros.
+Datos de [PokeAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv). Proyecto independiente sin afiliación oficial con Pokémon. Pixelify Sans vía Fontsource (SIL OFL 1.1, ver public/Pixelify-Sans-LICENSE.txt). Gráficos y créditos de [PMD SpriteCollab](https://sprites.pmdcollab.org/) bajo [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) para las contribuciones de la comunidad.

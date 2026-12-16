@@ -1,6 +1,7 @@
+/// <reference types="vite/client" />
 import { useState, useEffect, useRef } from "react";
 import { unzipSync, strFromU8 } from "fflate";
-import { Sprite } from "./Sprite";
+import credits from "./CREDITOS.txt?raw";
 
 type Asset = {
   id: number;
@@ -12,6 +13,38 @@ type Asset = {
   native: boolean;
 };
 type Pack = Map<number, Asset>;
+// Each 40-entry archive is local to the APK and shared by every visible card.
+const batches = new Map<number, Promise<Pack>>();
+function loadBatch(id: number) {
+  const batch = Math.floor((id - 1) / 40);
+  const cached = batches.get(batch);
+  if (cached) return cached;
+  const task = fetch("./art/" + batch + ".zip")
+    .then(async (r) => {
+      if (!r.ok) throw Error("Missing sprites");
+      const files = unzipSync(new Uint8Array(await r.arrayBuffer()));
+      const meta: Record<string, Omit<Asset, "blob">> = JSON.parse(
+        strFromU8(files["index.json"]),
+      );
+      const pack: Pack = new Map();
+      for (const entry of Object.values(meta)) {
+        pack.set(entry.id, {
+          ...entry,
+          blob: new Blob([new Uint8Array(files[entry.id + ".png"])], {
+            type: "image/png",
+          }),
+        });
+      }
+      return pack;
+    })
+    .catch((e) => {
+      batches.delete(batch);
+      throw e;
+    });
+  batches.set(batch, task);
+  if (batches.size > 5) batches.delete(batches.keys().next().value!);
+  return task;
+}
 const MB = 1024 * 1024;
 function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -159,7 +192,7 @@ export function ArtSettings({
   return (
     <section className="art">
       <div className="row">
-        Sprites · {pack.size}/1025
+        Sprites · 1025/1025
         <button disabled={busy} onClick={() => input.current?.click()}>
           {lang ? "Import ZIP" : "Importar ZIP"}
         </button>
@@ -179,10 +212,18 @@ export function ArtSettings({
         }}
       />
       <small>
+        {lang ? "Custom" : "Personalizados"} · {pack.size}
+        <br />
         {lang ? "Local files only" : "Solo archivos locales"} · 64 MB
         <br />
         025.gif · 025.webp · 0025/Idle.png
       </small>
+      <details className="credits">
+        <summary>
+          {lang ? "Sprite credits" : "Créditos de sprites"} · PMD SpriteCollab
+        </summary>
+        <pre>{credits}</pre>
+      </details>
       <div role="status">
         {busy
           ? lang
@@ -212,8 +253,8 @@ export function ArtSettings({
               ? "Confirm removal"
               : "Confirmar borrado"
             : lang
-              ? "Remove sprites"
-              : "Borrar sprites"}
+              ? "Restore built-in sprites"
+              : "Restaurar originales"}
         </button>
       )}
       {confirm && (
@@ -225,18 +266,36 @@ export function ArtSettings({
   );
 }
 export function LocalSprite({
-  asset,
-  n,
+  asset: custom,
+  id,
   flip = false,
   play = false,
   thumb = false,
 }: {
   asset?: Asset;
-  n: number;
+  id: number;
   flip?: boolean;
   play?: boolean;
   thumb?: boolean;
 }) {
+  const [loaded, setLoaded] = useState<Asset>();
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    if (custom) return;
+    let active = true;
+    fail(false);
+    loadBatch(id)
+      .then((p) => {
+        if (active) setLoaded(p.get(id));
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, custom]);
+  const asset = custom || (loaded?.id === id ? loaded : undefined);
   const ref = useRef<HTMLCanvasElement>(null);
   const [url, setUrl] = useState("");
   const motion =
@@ -265,7 +324,7 @@ export function LocalSprite({
         const ctx = ref.current?.getContext("2d");
         if (!ctx) return;
         let frame = 0;
-        const row = rows === 8 && !thumb ? (flip ? 1 : 7) : 0;
+        const row = rows > 1 && !thumb ? (flip ? 1 : rows - 1) : 0;
         function draw() {
           ctx!.clearRect(0, 0, w, h);
           ctx!.drawImage(img, w * frame, row * h, w, h, 0, 0, w, h);
@@ -282,7 +341,12 @@ export function LocalSprite({
       bitmap?.close();
     };
   }, [asset, flip, motion, thumb]);
-  if (!asset) return thumb ? null : <Sprite n={n} flip={flip} />;
+  if (!asset)
+    return (
+      <span aria-hidden className={thumb ? "artThumb" : "artSprite"}>
+        {failed ? "?" : ""}
+      </span>
+    );
   const props = {
     className: thumb ? "artThumb" : "artSprite",
     style: { transform: flip && asset.rows === 1 ? "scaleX(-1)" : undefined },

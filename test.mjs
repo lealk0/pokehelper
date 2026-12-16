@@ -53,3 +53,24 @@ test("National Pokédex", () => {
   assert.equal(forGame(dex[1024], 0).fallback, true);
   assert.match(forGame(dex[5], 8).weak, /Roca ×4/);
 });
+import { readFileSync } from "node:fs";
+import { unzipSync, strFromU8 } from "fflate";
+test("bundled offline animation frames for each species", () => {
+  const seen = new Set();
+  for (let i = 0; i < 26; i++) {
+    const files = unzipSync(readFileSync("public/art/" + i + ".zip"));
+    const meta = JSON.parse(strFromU8(files["index.json"]));
+    for (const { id, w, h, times, rows } of Object.values(meta)) {
+      assert.equal(Math.floor((id - 1) / 40), i);
+      assert.ok(times.length > 1 && times.every((t) => t > 0));
+      const png = Buffer.from(files[id + ".png"]);
+      assert.equal(png.readUInt32BE(16), times.length * w);
+      assert.equal(png.readUInt32BE(20), h * rows);
+      seen.add(id);
+    }
+  }
+  assert.deepEqual(
+    [...seen],
+    dex.map((s) => s.id),
+  );
+});

@@ -166,7 +166,7 @@ function App() {
               <LocalSprite
                 asset={art.pack.get(id)}
                 play={anim && screen === "battle"}
-                n={s.sprite}
+                id={s.id}
                 flip={!!i}
               />
               <small>
@@ -262,8 +262,8 @@ function App() {
             <ArtSettings art={art} lang={lang} />
             <p>
               {t(
-                "Simulación local con 1025 especies y sprites de ejemplo. Sin captura de pantalla ni reconocimiento automático.",
-                "Local simulation with 1025 species and placeholder sprites. No screen capture or automatic recognition.",
+                "1025 especies con gráficos locales, incluidos 37 retratos animados. Sin captura de pantalla ni reconocimiento automático.",
+                "1025 species with built-in artwork, including 37 animated portraits. No screen capture or automatic recognition.",
               )}
             </p>
             <button
@@ -375,7 +375,7 @@ function App() {
                 }
               >
                 <span>{code(s.id)}</span>
-                <LocalSprite asset={art.pack.get(s.id)} thumb n={s.sprite} />
+                <LocalSprite asset={art.pack.get(s.id)} thumb id={s.id} />
                 {localized(s, lang)}
                 <span>
                   {screen === "switch" && ids[side] === s.id ? "✓" : "›"}
@@ -390,7 +390,7 @@ function App() {
             <LocalSprite
               asset={art.pack.get(selected)}
               play={anim}
-              n={detail.sprite}
+              id={detail.id}
             />
             <h3>
               {code(selected)} {detail.name}
