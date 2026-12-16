@@ -1,4 +1,4 @@
-# PokeHelper · 0.2.0
+# PokeHelper · 0.3.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -21,6 +21,17 @@ En **Juegos → Nacional** se usan los valores de referencia de la generación I
 Busca por nombre en inglés o español, con o sin acentos, o por número exacto. Prueba `#025`, `Nidoran F` o `Pecharunt`. Desde la ficha puedes asignar la especie a cualquiera de los dos lados. Los multiplicadores se calculan por tipos, sin aplicar habilidades. Las familias evolutivas no indican requisitos ni disponibilidad en cada juego. No hay selección de formas regionales, megas ni movimientos en esta versión.
 
 Para regenerar los datos, usa `python scripts/dex.py /ruta/a/pokeapi/data/v2/csv` y luego `npm test`. Los JSON quedan incluidos en el APK.
+
+## Sprites propios
+
+Abre **Ajustes → Importar ZIP**. Puedes añadir lotes de imágenes autorizadas de hasta 64 MB por ZIP. El nombre numérico corresponde al número nacional entre 1 y 1025. El importador admite ceros iniciales.
+
+- `025.gif` y `025.webp` conservan la animación del archivo.
+- `0025/Idle.png` admite una tira horizontal de cuadros cuadrados o una hoja de ocho direcciones con cuadros cuadrados y hasta cuatro columnas sin metadatos.
+- Para hojas más complejas, usa `0025/Idle-Anim.png` con `0025/AnimData.xml` en la misma carpeta. Se lee la animación Idle con FrameWidth, FrameHeight y Durations en unidades de 1/60 s. Se aceptan una u ocho filas.
+- Solo se carga una imagen por número. Usa las formas predeterminadas. Los archivos no compatibles se omiten. Cada imagen debe pesar como máximo 2 MB y el total extraído no puede superar 96 MB.
+
+La app guarda las imágenes en IndexedDB en este dispositivo. Importar otro lote reemplaza solo los números incluidos. Las imágenes del navegador y del APK se guardan por separado. Conserva el ZIP original para reinstalaciones. Usa **Borrar sprites** para volver a los ejemplos. Los sprites no incluidos conservan los diseños provisionales.
 
 ## Desarrollo
 

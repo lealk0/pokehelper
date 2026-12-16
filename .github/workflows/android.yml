@@ -55,4 +55,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "Demo manual sin OCR. 1025 especies en la Pokédex Nacional. APK de depuración con firma temporal. Una nueva compilación puede requerir desinstalar la anterior y perder los ajustes locales." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "Demo manual sin OCR. Pokédex Nacional con importación local de sprites ZIP. No incluye sprites de terceros. APK de depuración con firma temporal. Una nueva compilación puede requerir desinstalar la anterior y perder los ajustes locales." --latest

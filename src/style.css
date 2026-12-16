@@ -327,3 +327,34 @@ button[aria-pressed="true"] {
 dialog em {
   overflow-wrap: anywhere;
 }
+.artSprite,
+.artThumb {
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.artSprite {
+  height: 100%;
+  width: 100%;
+}
+dialog .artSprite {
+  height: 5em;
+  display: block;
+  margin: auto;
+}
+.artThumb {
+  width: 1.9em;
+  height: 1.9em;
+}
+.art small {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.82em;
+}
+.art [role="status"] {
+  color: var(--cyan);
+  margin-top: 0.4em;
+}
+.art input[hidden] {
+  display: none;
+}

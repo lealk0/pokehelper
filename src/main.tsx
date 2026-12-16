@@ -13,7 +13,7 @@ import {
   findSpecies,
   games,
 } from "./data";
-import { Sprite } from "./Sprite";
+import { ArtSettings, LocalSprite, useArt } from "./LocalSprites";
 
 const initial = { lang: 0, game: 8, anim: true, ids: [3, 6] };
 function boot() {
@@ -25,6 +25,7 @@ function boot() {
 }
 type Screen = "battle" | "dex" | "game" | "settings" | "switch" | "detail";
 function App() {
+  const art = useArt();
   const [opts, set] = useState<typeof initial>(boot);
   const { lang, game, ids, anim } = opts;
   const t = (es: string, en: string) => (lang ? en : es);
@@ -162,7 +163,12 @@ function App() {
               aria-label={role[i] + " · " + s.name}
             >
               <h2>{role[i]}</h2>
-              <Sprite n={s.sprite} flip={!!i} />
+              <LocalSprite
+                asset={art.pack.get(id)}
+                play={anim && screen === "battle"}
+                n={s.sprite}
+                flip={!!i}
+              />
               <small>
                 {code(id)} · {s.region}
                 {s.fallback ? " · IX" : ""}
@@ -253,6 +259,7 @@ function App() {
               {t("Juego", "Game")}
               <button onClick={() => show("game")}>{profile(game)} ›</button>
             </div>
+            <ArtSettings art={art} lang={lang} />
             <p>
               {t(
                 "Simulación local con 1025 especies y sprites de ejemplo. Sin captura de pantalla ni reconocimiento automático.",
@@ -368,6 +375,7 @@ function App() {
                 }
               >
                 <span>{code(s.id)}</span>
+                <LocalSprite asset={art.pack.get(s.id)} thumb n={s.sprite} />
                 {localized(s, lang)}
                 <span>
                   {screen === "switch" && ids[side] === s.id ? "✓" : "›"}
@@ -379,7 +387,11 @@ function App() {
         )}
         {screen === "detail" && (
           <div className="text-center">
-            <Sprite n={detail.sprite} />
+            <LocalSprite
+              asset={art.pack.get(selected)}
+              play={anim}
+              n={detail.sprite}
+            />
             <h3>
               {code(selected)} {detail.name}
             </h3>

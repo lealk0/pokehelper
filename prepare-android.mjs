@@ -33,7 +33,7 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 2")
-    .replace(/versionName "[^"]+"/, 'versionName "0.2.0"'),
+    .replace(/versionCode \d+/, "versionCode 3")
+    .replace(/versionName "[^"]+"/, 'versionName "0.3.0"'),
 );
 cap("sync");
