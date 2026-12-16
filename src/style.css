@@ -421,3 +421,32 @@ button.demo {
 dialog:has(.scanner) {
   width: min(94vw, 32rem);
 }
+.scanner .method {
+  margin-top: 0.3em;
+}
+.scanner .zones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25em;
+}
+.scanner .zones button {
+  font-size: 0.88em;
+  padding: 0.7em 0.2em;
+}
+.scanner .zones [data-zone="1"],
+.scanner .zones [data-zone="3"] {
+  color: #ff8285;
+}
+.scanner .zones [data-zone="0"],
+.scanner .zones [data-zone="2"] {
+  color: var(--cyan);
+}
+.scanner .teach {
+  margin: 0.4em 0 0.8em;
+}
+.scanner .teach [role="status"] {
+  color: #adf575;
+}
+.scanner .teach summary {
+  cursor: pointer;
+}

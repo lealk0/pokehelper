@@ -102,3 +102,59 @@ test("OCR requires repeated evidence and clears stale or changed results", () =>
   assert.equal(advance(stable, 0).id, 0);
   assert.equal(advance(stable, 6).id, 0);
 });
+
+import {
+  signature,
+  compile,
+  resolveSide,
+  textual,
+  visual,
+  unpackRGB,
+} from "./src/vision.ts";
+function sample(x0 = 0, body = [45, 160, 70], background = [240, 245, 240]) {
+  const pixels = new Uint8Array(64 * 64 * 3);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const d = (x - 32 - x0) ** 2 + (y - 32) ** 2;
+      pixels.set(
+        d > 400
+          ? background
+          : d > 325
+            ? [0, 0, 0]
+            : d < 60
+              ? [245, 224, 32]
+              : body,
+        3 * (y * 64 + x),
+      );
+    }
+  return pixels;
+}
+test("visual signatures ignore translation, separate sides, reject empty and ambiguous results", () => {
+  const key = signature(sample());
+  const ref = { side: 0, id: 3, key };
+  const lookup = compile([ref]);
+  assert.equal(
+    lookup(
+      unpackRGB(
+        Buffer.from(sample(3, undefined, [120, 180, 220])).toString("base64"),
+      ),
+      0,
+    ),
+    3,
+  );
+  assert.equal(lookup(key, 1), 0);
+  assert.equal(lookup(signature(new Uint8Array(12288)), 0), 0);
+  assert.equal(lookup(signature(sample(0, [180, 40, 230])), 0), 0);
+  assert.equal(compile([ref, { ...ref, id: 6 }])(key, 0), 0);
+});
+test("name, visual, hybrid and Nuzlocke policies", () => {
+  assert.equal(resolveSide("names", 0, 25, 3), 25);
+  assert.equal(resolveSide("sprites", 0, 25, 0), 0);
+  assert.equal(resolveSide("hybrid", 0, 25, 3), 3);
+  assert.equal(resolveSide("hybrid", 1, 25, 3), 25);
+  assert.equal(resolveSide("hybrid", 1, 0, 3), 3);
+  assert.equal(resolveSide("nuzlocke", 0, 25, 0), 0);
+  assert.equal(resolveSide("nuzlocke", 1, 25, 3), 25);
+  assert.equal(textual("nuzlocke", 0), false);
+  assert.equal(visual("nuzlocke", 1), false);
+});

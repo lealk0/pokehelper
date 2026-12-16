@@ -25,32 +25,33 @@ public final class CaptureService extends Service {
     private static volatile boolean wantPreview;
     private static String preview="",error="",player="",opponent="";
     private static int serial;
+    private static String left="",right="";
     private static long last;
     static synchronized void begin(){
         end(""); active=true; wantPreview=true; last=SystemClock.elapsedRealtime();
     }
     static synchronized void end(String reason){
         active=false; boxes=null; wantPreview=false;
-        preview=player=opponent=""; serial=0; error=reason;
+        left=right=preview=player=opponent=""; serial=0; error=reason;
     }
     static synchronized void configure(float[] coords){
-        boxes=coords; player=opponent=preview=""; wantPreview=false;
+        boxes=coords; left=right=player=opponent=preview=""; wantPreview=false;
         last=SystemClock.elapsedRealtime(); serial=0;
     }
     static synchronized void requestPreview(){
-        boxes=null; player=opponent=preview=""; wantPreview=true; serial=0;
+        boxes=null; left=right=player=opponent=preview=""; wantPreview=true; serial=0;
         last=SystemClock.elapsedRealtime();
     }
     static synchronized JSObject snapshot(){
         JSObject r=new JSObject();
         r.put("active",active);r.put("error",error);r.put("seq",serial);
         r.put("age",SystemClock.elapsedRealtime()-last);
-        r.put("player",player);r.put("opponent",opponent);
+        r.put("left",left);r.put("right",right);r.put("player",player);r.put("opponent",opponent);
         if(!preview.isEmpty()){r.put("preview",preview);preview="";}
         return r;
     }
-    private static synchronized void publish(float[] config,String p,String o){
-        if(active&&config==boxes){player=p;opponent=o;serial++;last=SystemClock.elapsedRealtime();}
+    private static synchronized void publish(float[] config,String p,String o,String l,String r){
+        if(active&&config==boxes){left=l;right=r;player=p;opponent=o;serial++;last=SystemClock.elapsedRealtime();}
     }
     private static synchronized void sendPreview(String data){
         if(active&&wantPreview){preview=data;wantPreview=false;}
@@ -81,11 +82,11 @@ public final class CaptureService extends Service {
         }
         try{
             NotificationManager nm=getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel("battle","PokeHelper OCR",NotificationManager.IMPORTANCE_LOW));
+            nm.createNotificationChannel(new NotificationChannel("battle","PokeHelper 2D",NotificationManager.IMPORTANCE_LOW));
             PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,CaptureService.class)
                 .setAction("stop"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n=new Notification.Builder(this,"battle").setSmallIcon(getApplicationInfo().icon)
-                .setContentTitle("PokeHelper · OCR").setContentText("Captura activa / Screen capture active")
+                .setContentTitle("PokeHelper · 2D").setContentText("Captura activa / Screen capture active")
                 .setOngoing(true).addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,"Detener / Stop",stop).build()).build();
             startForeground(52,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             Intent token=intent.getParcelableExtra("token");
@@ -125,9 +126,25 @@ public final class CaptureService extends Service {
             if(config==null)return;
             next=SystemClock.elapsedRealtime()+700;
             busy=true;
-            Bitmap p=crop(config,0),o=crop(config,4);
-            scan(p,first->scan(o,second->{publish(config,first,second);busy=false;}));
+            int mask=(int)config[16];
+            String l=(mask&4)!=0?sample(config,8):"";
+            String r=(mask&8)!=0?sample(config,12):"";
+            Bitmap p=(mask&1)!=0?crop(config,0):null,o=(mask&2)!=0?crop(config,4):null;
+            scan(p,first->scan(o,second->{publish(config,first,second,l,r);busy=false;}));
         }catch(RuntimeException ex){main.post(()->finish("frame"));}
+    }
+    private String sample(float[] b,int i){
+        Rect src=new Rect((int)(width*b[i]),(int)(height*b[i+1]),(int)(width*b[i+2]),(int)(height*b[i+3]));
+        Bitmap small=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);
+        new Canvas(small).drawBitmap(frame,src,new Rect(0,0,64,64),new Paint(Paint.FILTER_BITMAP_FLAG));
+        int[] pixels=new int[4096];
+        small.getPixels(pixels,0,64,0,0,64,64);
+        small.recycle();
+        byte[] rgb=new byte[12288]; int j=0;
+        for(int px:pixels){
+            rgb[j++]=(byte)(px>>16);rgb[j++]=(byte)(px>>8);rgb[j++]=(byte)px;
+        }
+        return Base64.encodeToString(rgb,Base64.NO_WRAP);
     }
     private Bitmap crop(float[] b,int i){
         Rect src=new Rect((int)(width*b[i]),(int)(height*b[i+1]),(int)(width*b[i+2]),(int)(height*b[i+3]));
@@ -141,6 +158,7 @@ public final class CaptureService extends Service {
         canvas.drawBitmap(frame,src,new Rect(8,8,w+8,h+8),paint);return result;
     }
     private void scan(Bitmap bitmap,java.util.function.Consumer<String> done){
+        if(bitmap==null){done.accept("");return;}
         if(closed||!active){bitmap.recycle();return;}
         Executor executor=r->worker.post(r);
         recognizer.process(InputImage.fromBitmap(bitmap,0)).addOnCompleteListener(executor,task->{

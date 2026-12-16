@@ -1,4 +1,4 @@
-# PokeHelper · 0.5.0
+# PokeHelper · 0.6.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -18,11 +18,15 @@ Es una compilación de prueba con firma temporal. Si una futura actualización m
 
 1. Abre un combate individual en la pantalla principal y mantén PokeHelper visible abajo. Pulsa **Leer → Iniciar captura** y acepta el permiso de Android. Si puedes elegir, comparte el juego.
 2. Verifica que la vista previa muestre el combate. Si aparece otra pantalla, detén la captura. Si la vista está negra, comprueba si el juego permite grabar pantalla. No hay selección forzada de pantallas secundarias.
-3. Selecciona Pokémon Añil, una disposición existente o Nuevo perfil. Toca **Tu Pokémon** y dibuja el rectángulo azul alrededor del nombre. Repite con **Rival** y el rojo. Excluye nivel y barras. Las posiciones iniciales son orientativas.
-4. Pulsa **Leer nombres**. Una especie se muestra tras dos lecturas coincidentes. Pulsa **● OCR** para consultar el texto leído, recalibrar o detener. El perfil de pantalla no cambia el perfil de datos. Guarda cada disposición con un nombre diferente.
-5. La captura termina cuando PokeHelper deja de estar visible o cuando eliges una especie manualmente. Los recuadros se guardan en el dispositivo. Las capturas y el texto leído son temporales. No muestres mensajes privados durante la captura.
+3. Selecciona Pokémon Añil, GB / GBC, GBA, DS o un perfil propio. Usa perfiles separados para juegos con gráficos o posiciones diferentes.
+4. Elige un modo. **Nombres** conserva la lectura por OCR de ambos lados. **Nuzlocke** lee tu sprite de espaldas y el nombre del rival. **Sprites** solo usa imágenes y necesita referencias de ambos lados. **Mixto** da prioridad a tu sprite y al nombre rival, con el otro método como respaldo. Si un apodo coincide con otra especie, usa Nuzlocke para evitar esa confusión.
+5. Selecciona cada zona y arrastra el recuadro. Para nombres excluye nivel y PS. Para sprites usa un área estable alrededor del personaje, con un margen pequeño sin barras, texto ni otros personajes.
+6. Con la zona de sprite seleccionada, busca el nombre real o número nacional y toca **+** en la especie. Esto guarda un patrón de forma y color para ese perfil y lado. Se conservan hasta cuatro poses por especie y lado. En **Referencias** puedes eliminar errores. Una imagen de frente no sirve como referencia de espalda.
+7. Pulsa **Iniciar detección** o **Leer nombres**. El detector requiere dos lecturas coincidentes. Para añadir otra especie o una pose de DS, pulsa **● 2D → Calibrar / enseñar** con el nuevo Pokémon visible. Usa **Actualizar** para cambiar la captura. Detén la lectura al salir del combate.
 
-No se reconocen sprites ni apodos personalizados, especies inventadas o estadísticas de randomizers. No hay detección específica del menú de combate. Detén la lectura al salir del combate. Los juegos que usan fuentes estilizadas o que no muestran los dos nombres pueden fallar. La compatibilidad y el rendimiento en la AYN Thor aún no se han medido.
+El detector visual compara referencias enseñadas localmente. La colección de sprites de la interfaz es ilustrativa y no funciona como modelo universal para otros estilos. Cuando falta una referencia o hay ambigüedad, el modo visual indica que está buscando. El perfil de pantalla y el de datos son independientes. Sin reconocimiento de combates dobles ni modelado 3D. Los efectos, las sombras, los fondos detallados, las animaciones, la escala y los cambios de estilo pueden afectar al resultado.
+
+La captura se procesa en memoria y termina al ocultar la app o seleccionar una especie manualmente. Solo se persisten las áreas, las preferencias y los patrones que guardas expresamente. No hay detección automática de menús. Evita mostrar información privada. La precisión en hardware real no está medida.
 
 ## Pokédex Nacional
 

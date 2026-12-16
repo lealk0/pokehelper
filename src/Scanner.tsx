@@ -1,6 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { dex, localized } from "./data";
+import {
+  compile,
+  signature,
+  unpackRGB,
+  resolveSide,
+  visual,
+  textual,
+  type Method,
+  type Sample,
+} from "./vision";
+import { dex, localized, findSpecies } from "./data";
 import { matcher, advance, empty } from "./match";
 
 type Status = {
@@ -11,13 +21,15 @@ type Status = {
   player: string;
   opponent: string;
   preview?: string;
+  left?: string;
+  right?: string;
 };
 const bridge = registerPlugin<{
   start(): Promise<void>;
   stop(): Promise<void>;
   preview(): Promise<void>;
   status(): Promise<Status>;
-  configure(v: { coords: number[] }): Promise<void>;
+  configure(v: { coords: number[]; method: Method }): Promise<void>;
 }>("BattleCapture");
 export const android = Capacitor.getPlatform() === "android";
 const match = matcher(dex);
@@ -33,8 +45,25 @@ function profiles(): Profiles {
 const defaults = [
   [0.5, 0.47, 0.82, 0.61],
   [0.05, 0.05, 0.38, 0.19],
+  [0.08, 0.35, 0.47, 0.78],
+  [0.54, 0.03, 0.92, 0.47],
 ];
-const builtin = ["Pokémon Añil", "GBA", "DS", "3DS", "Switch"];
+const builtin = ["Pokémon Añil", "GB / GBC", "GBA", "DS"];
+const methods: Method[] = ["names", "nuzlocke", "hybrid", "sprites"];
+function layout(saved: Profiles, name: string) {
+  const old = saved[name];
+  return defaults.map((v, i) => old?.[i] || v);
+}
+type Library = Record<string, { method: Method; samples: Sample[] }>;
+function getLibrary(): Library {
+  try {
+    return JSON.parse(localStorage.getItem("ph.vision1") || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+const none: Sample[] = [];
+
 function current() {
   try {
     return localStorage.getItem("ph.layout") || builtin[0];
@@ -45,7 +74,35 @@ function current() {
 export function useScanner() {
   const [saved, save] = useState(profiles);
   const [name, rename] = useState(current);
-  const [boxes, mark] = useState(saved[name] || defaults);
+  const [boxes, mark] = useState(() => layout(saved, name));
+  const [library, write] = useState(getLibrary);
+  const key = name.trim();
+  const samples = library[key]?.samples || none;
+  const [method, chooseMethod] = useState<Method>(
+    library[key]?.method || "names",
+  );
+  const detect = React.useMemo(() => compile(samples), [samples]);
+  const [sources, source] = useState(["", ""]);
+  const [warning, warn] = useState(false);
+  function persist(items: Sample[]) {
+    if (!key || key in Object.prototype) return false;
+    const next = { ...library, [key]: { method, samples: items } };
+    try {
+      localStorage.setItem("ph.vision1", JSON.stringify(next));
+      write(next);
+      warn(false);
+      return true;
+    } catch {
+      warn(true);
+      return false;
+    }
+  }
+  function chooseProfile(v: string) {
+    rename(v);
+    mark(layout(saved, v));
+    chooseMethod(library[v]?.method || "names");
+  }
+
   const [img, photo] = useState("");
   const [lines, raw] = useState(["", ""]);
   const [mode, set] = useState<"off" | "asking" | "preview" | "live">("off");
@@ -96,7 +153,8 @@ export function useScanner() {
     if (!key || !img) return;
     const next = { ...saved, [key]: boxes };
     try {
-      await bridge.configure({ coords: boxes.flat() });
+      await bridge.configure({ coords: boxes.flat(), method });
+      persist(samples);
       reset();
       save(next);
       rename(key);
@@ -134,7 +192,25 @@ export function useScanner() {
             last.current = s.seq;
             const text = [s.player, s.opponent];
             raw(text);
-            const ids = text.map(match);
+            const from: string[] = [];
+            const ids = text.map((line, i) => {
+              const ocr = textual(method, i) ? match(line) : 0;
+              const image = visual(method, i)
+                ? detect(unpackRGB((i ? s.right : s.left) || ""), i)
+                : 0;
+              const id = resolveSide(method, i, ocr, image);
+              from.push(
+                !id
+                  ? "—"
+                  : image === id && ocr === id
+                    ? "2D + OCR"
+                    : image === id
+                      ? "2D"
+                      : "OCR",
+              );
+              return id;
+            });
+            source(from);
             update((prev) => prev.map((r, i) => advance(r, ids[i])));
           }
         }
@@ -151,9 +227,16 @@ export function useScanner() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [mode]);
+  }, [mode, method, detect]);
   return {
     mode,
+    method,
+    chooseMethod,
+    samples,
+    persist,
+    warning,
+    chooseProfile,
+    sources,
     start,
     stop,
     refresh,
@@ -180,7 +263,65 @@ export function Scanner({
   home: () => void;
 }) {
   const t = (a: string, b: string) => (lang ? b : a);
-  const [side, choose] = useState(0);
+
+  const [area, selectArea] = useState(2);
+  const [query, search] = useState("");
+  const [notice, report] = useState("");
+  const img = useRef<HTMLImageElement>(null);
+  const options = [
+    t("Nombres", "Names"),
+    "Nuzlocke",
+    t("Mixto", "Hybrid"),
+    "Sprites",
+  ];
+  const slots = [0, 1, 2, 3].filter((i) =>
+    i < 2 ? textual(s.method, i) : visual(s.method, i - 2),
+  );
+  const target = slots.includes(area) ? area : slots[0];
+  function teach(id: number) {
+    const el = img.current;
+    if (!el?.naturalWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    const [x, y, r, b] = s.boxes[target];
+    ctx.drawImage(
+      el,
+      x * el.naturalWidth,
+      y * el.naturalHeight,
+      (r - x) * el.naturalWidth,
+      (b - y) * el.naturalHeight,
+      0,
+      0,
+      64,
+      64,
+    );
+    const data = ctx.getImageData(0, 0, 64, 64).data;
+    const rgb = new Uint8Array(12288);
+    for (let i = 0; i < 4096; i++)
+      rgb.set(data.subarray(4 * i, 4 * i + 3), 3 * i);
+    const key = signature(rgb);
+    if (!key) {
+      report(
+        t(
+          "Sin silueta clara. Ajusta el recuadro.",
+          "No clear silhouette. Adjust the box.",
+        ),
+      );
+      return;
+    }
+    const side = target - 2;
+    const others = s.samples.filter(
+      (v) => v.side !== side || (v.id !== id && v.key !== key),
+    );
+    const poses = s.samples
+      .filter((v) => v.side === side && v.id === id && v.key !== key)
+      .slice(-3);
+    if (s.persist([...others, ...poses, { id, side, key }])) {
+      report("✓ " + localized(dex[id - 1], lang));
+      search("");
+    }
+  }
   const origin = useRef<number[] | null>(null);
   const roles = [t("Tu Pokémon", "Your Pokémon"), t("Rival", "Opponent")];
   const point = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -202,7 +343,7 @@ export function Scanner({
       Math.max(x, a),
       Math.max(y, b),
     ];
-    s.mark(s.boxes.map((v, i) => (i === side ? box : v)));
+    s.mark(s.boxes.map((v, i) => (i === target ? box : v)));
   }
   return (
     <section className="scanner">
@@ -232,8 +373,8 @@ export function Scanner({
           </p>
           <p>
             {t(
-              "La captura se procesa en memoria. Solo se guardan las zonas. Evita mostrar información privada.",
-              "Frames stay in memory. Only the regions are saved. Avoid showing private information.",
+              "La captura se procesa en memoria. Se guardan las zonas y los patrones visuales que enseñes. Evita mostrar información privada.",
+              "Frames stay in memory. Regions and visual patterns you teach are saved. Avoid showing private information.",
             )}
           </p>
           <button className="primary" onClick={s.start}>
@@ -267,8 +408,10 @@ export function Scanner({
                 }
                 onChange={(e) => {
                   const v = e.target.value;
-                  s.rename(v);
-                  s.mark(s.saved[v] || defaults);
+                  s.chooseProfile(v);
+                  selectArea(0);
+                  search("");
+                  report("");
                 }}
               >
                 {Array.from(new Set([...builtin, ...Object.keys(s.saved)])).map(
@@ -286,20 +429,59 @@ export function Scanner({
                   onChange={(e) => s.rename(e.target.value)}
                 />
               )}
+              <select
+                className="method"
+                aria-label={t("Detección", "Detection")}
+                value={s.method}
+                onChange={(e) => {
+                  s.chooseMethod(e.target.value as Method);
+                  selectArea(e.target.value === "nuzlocke" ? 2 : 0);
+                  search("");
+                  report("");
+                }}
+              >
+                {methods.map((v, i) => (
+                  <option key={v} value={v}>
+                    {options[i]}
+                  </option>
+                ))}
+              </select>
               <p>
-                {t(
-                  "Elige cada lado y arrastra un recuadro solo sobre su nombre. Excluye nivel y PS.",
-                  "Select each side and drag around its name only. Exclude level and HP.",
-                )}
+                {s.method === "nuzlocke"
+                  ? t(
+                      "Tu sprite y el nombre rival.",
+                      "Your sprite and opponent’s name.",
+                    )
+                  : s.method === "hybrid"
+                    ? t(
+                        "Prioridad a tu sprite y al nombre rival. Usa el otro método si falla.",
+                        "Your sprite and rival’s name first. Other method as fallback.",
+                      )
+                    : null}
+                {target < 2
+                  ? t(
+                      " Marca solo el nombre, sin nivel ni PS.",
+                      " Frame only the name, excluding level and HP.",
+                    )
+                  : t(
+                      " Rodea el sprite con un pequeño margen, sin texto. Enseña cada especie una vez.",
+                      " Frame the sprite with a small margin, excluding text. Teach each species once.",
+                    )}
               </p>
-              <div className="flex">
-                {roles.map((r, i) => (
+              <div className="zones">
+                {slots.map((i) => (
                   <button
-                    key={r}
-                    aria-pressed={side === i}
-                    onClick={() => choose(i)}
+                    key={i}
+                    data-zone={i}
+                    aria-pressed={target === i}
+                    onClick={() => {
+                      selectArea(i);
+                      search("");
+                      report("");
+                    }}
                   >
-                    {r}
+                    {i % 2 ? t("Rival", "Rival") : t("Tú", "You")} ·{" "}
+                    {i < 2 ? t("Nombre", "Name") : "Sprite"}
                   </button>
                 ))}
               </div>
@@ -317,32 +499,123 @@ export function Scanner({
                 onPointerCancel={() => (origin.current = null)}
               >
                 <img
+                  ref={img}
                   draggable={false}
                   src={s.img}
                   alt={t("Pantalla capturada", "Screen preview")}
                 />
-                {s.boxes.map(([l, y, r, b], i) => (
-                  <i
-                    key={i}
-                    style={{
-                      left: l * 100 + "%",
-                      top: y * 100 + "%",
-                      width: (r - l) * 100 + "%",
-                      height: (b - y) * 100 + "%",
-                      borderColor: i ? "#ff7070" : "#53e5ff",
-                    }}
-                  />
-                ))}
+                {s.boxes.map(
+                  ([l, y, r, b], i) =>
+                    slots.includes(i) && (
+                      <i
+                        key={i}
+                        style={{
+                          left: l * 100 + "%",
+                          top: y * 100 + "%",
+                          width: (r - l) * 100 + "%",
+                          height: (b - y) * 100 + "%",
+                          opacity: target === i ? 1 : 0.44,
+                          borderStyle: target === i ? "solid" : "dashed",
+                          borderColor: i % 2 ? "#ff7070" : "#53e5ff",
+                        }}
+                      />
+                    ),
+                )}
               </div>
+              {target >= 2 && (
+                <div className="teach">
+                  <input
+                    type="search"
+                    value={query}
+                    maxLength={40}
+                    onChange={(e) => {
+                      search(e.target.value);
+                      report("");
+                    }}
+                    placeholder={t(
+                      "Enseñar · nombre real o número",
+                      "Teach · species or number",
+                    )}
+                  />
+                  {query.trim() &&
+                    findSpecies(query)
+                      .slice(0, 6)
+                      .map((species) => (
+                        <button
+                          className="row"
+                          key={species.id}
+                          disabled={
+                            !s.name.trim() || s.name.trim() in Object.prototype
+                          }
+                          onClick={() => teach(species.id)}
+                        >
+                          + {localized(species, lang)} #{species.id}
+                        </button>
+                      ))}
+                  {query.trim() &&
+                    !findSpecies(query).length &&
+                    t("Sin resultados", "No results")}
+                  <div role="status">{notice}</div>
+                  <details>
+                    <summary>
+                      {t("Referencias", "References")} ·{" "}
+                      {s.samples.filter((v) => v.side === target - 2).length}
+                    </summary>
+                    {s.samples.map(
+                      (v, i) =>
+                        v.side === target - 2 && (
+                          <button
+                            className="row"
+                            key={i}
+                            onClick={() => {
+                              s.persist(s.samples.filter((_, j) => i !== j));
+                              report("");
+                            }}
+                          >
+                            {localized(dex[v.id - 1], lang)} ·{" "}
+                            {t("Eliminar", "Remove")}
+                          </button>
+                        ),
+                    )}
+                  </details>
+                </div>
+              )}
+              {s.warning && (
+                <p role="alert">
+                  {t(
+                    "No se pudo guardar. Comprueba el espacio.",
+                    "Could not save. Check storage.",
+                  )}
+                </p>
+              )}
+              {slots.some(
+                (i) => i >= 2 && !s.samples.some((v) => v.side === i - 2),
+              ) && (
+                <p>
+                  {t(
+                    "Faltan referencias de sprite. Enseña una especie por lado visual.",
+                    "Missing sprite references. Teach a species for each visual side.",
+                  )}
+                </p>
+              )}
               <button
                 className="primary"
-                disabled={!s.name.trim() || s.name in Object.prototype}
+                disabled={
+                  !s.name.trim() ||
+                  s.name.trim() in Object.prototype ||
+                  (s.method !== "hybrid" &&
+                    slots.some(
+                      (i) => i >= 2 && !s.samples.some((v) => v.side === i - 2),
+                    ))
+                }
                 onClick={async () => {
                   await s.apply();
                   home();
                 }}
               >
-                {t("Leer nombres", "Read names")}
+                {s.method === "names"
+                  ? t("Leer nombres", "Read names")
+                  : t("Iniciar detección", "Start detection")}
               </button>
             </>
           )}
@@ -351,14 +624,14 @@ export function Scanner({
       {s.mode === "live" && (
         <>
           <p>
-            {s.name} ·{" "}
+            {s.name} · {options[methods.indexOf(s.method)]} ·{" "}
             {s.stale
               ? t("Sin fotogramas recientes", "No recent frames")
-              : t("Lectura local", "Local OCR")}
+              : t("Lectura local", "Local scan")}
           </p>
           {roles.map((r, i) => (
             <p key={r}>
-              {r} · {s.lines[i] || "—"}
+              {r} · {s.sources[i]} {s.lines[i] || ""}
               <br />
               <em>
                 {s.readings[i].id
@@ -373,7 +646,7 @@ export function Scanner({
         <div className="flex justify-between">
           <button onClick={s.refresh}>
             {s.mode === "live"
-              ? t("Calibrar", "Calibrate")
+              ? t("Calibrar / enseñar", "Calibrate / teach")
               : t("Actualizar", "Refresh")}
           </button>
           <button className="halt" onClick={s.stop}>

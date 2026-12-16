@@ -40,14 +40,17 @@ public class BattleCapture extends Plugin {
     @PluginMethod public void configure(PluginCall call) {
         try {
             JSArray coords=call.getArray("coords");
-            if (coords==null||coords.length()!=8) throw new IllegalArgumentException();
-            float[] boxes=new float[8];
-            for (int i=0;i<8;i++) {
+            if (coords==null||coords.length()!=16) throw new IllegalArgumentException();
+            float[] boxes=new float[17];
+            for (int i=0;i<16;i++) {
                 boxes[i]=(float)coords.getDouble(i);
                 if(!(boxes[i]>=0&&boxes[i]<=1))throw new IllegalArgumentException();
             }
-            for(int i=0;i<8;i+=4)if(boxes[i+2]-boxes[i]<.02||boxes[i+3]-boxes[i+1]<.01)
+            for(int i=0;i<16;i+=4)if(boxes[i+2]-boxes[i]<.02||boxes[i+3]-boxes[i+1]<.01)
                 throw new IllegalArgumentException();
+            String mode=call.getString("method","names");
+            // Bits 0,1 select OCR, bits 2,3 select sprite crops.
+            boxes[16]=mode.equals("sprites")?12:mode.equals("hybrid")?15:mode.equals("nuzlocke")?6:3;
             CaptureService.configure(boxes);
             call.resolve();
         } catch(Exception ex){call.reject("coords");}
