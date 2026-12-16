@@ -25,6 +25,12 @@ public final class CaptureService extends Service {
     private static volatile boolean wantPreview;
     private static String preview="",error="",player="",opponent="";
     private static int serial;
+    private static final int[] revisions=new int[2];
+    private static final long[] timestamps=new long[2];
+    private static void resetSides(){
+        revisions[0]=revisions[1]=0;
+        timestamps[0]=timestamps[1]=SystemClock.elapsedRealtime();
+    }
     private static String left="",right="";
     private static long last;
     static synchronized void begin(){
@@ -32,26 +38,39 @@ public final class CaptureService extends Service {
     }
     static synchronized void end(String reason){
         active=false; boxes=null; wantPreview=false;
-        left=right=preview=player=opponent=""; serial=0; error=reason;
+        left=right=preview=player=opponent=""; serial=0; resetSides(); error=reason;
     }
     static synchronized void configure(float[] coords){
         boxes=coords; left=right=player=opponent=preview=""; wantPreview=false;
-        last=SystemClock.elapsedRealtime(); serial=0;
+        last=SystemClock.elapsedRealtime(); serial=0; resetSides();
     }
     static synchronized void requestPreview(){
-        boxes=null; left=right=player=opponent=preview=""; wantPreview=true; serial=0;
+        boxes=null; left=right=player=opponent=preview=""; wantPreview=true; serial=0; resetSides();
         last=SystemClock.elapsedRealtime();
     }
-    static synchronized JSObject snapshot(){
+    static synchronized JSObject snapshot(int seenPlayer,int seenRival){
         JSObject r=new JSObject();
         r.put("active",active);r.put("error",error);r.put("seq",serial);
         r.put("age",SystemClock.elapsedRealtime()-last);
-        r.put("left",left);r.put("right",right);r.put("player",player);r.put("opponent",opponent);
+        long now=SystemClock.elapsedRealtime();
+        r.put("pSeq",revisions[0]);r.put("oSeq",revisions[1]);
+        r.put("pAge",now-timestamps[0]);r.put("oAge",now-timestamps[1]);
+        if(seenPlayer!=revisions[0]){r.put("left",left);r.put("player",player);}
+        if(seenRival!=revisions[1]){r.put("right",right);r.put("opponent",opponent);}
         if(!preview.isEmpty()){r.put("preview",preview);preview="";}
         return r;
     }
-    private static synchronized void publish(float[] config,String p,String o,String l,String r){
-        if(active&&config==boxes){left=l;right=r;player=p;opponent=o;serial++;last=SystemClock.elapsedRealtime();}
+    private static synchronized void publish(float[] config,int side,String text,String sprite,ScanClock clock){
+        if(!active||config!=boxes)return;
+        if(side==1){
+            if(!opponent.equals(text))clock.textChanged();
+            opponent=text;right=sprite;
+        }else{
+            if(!player.equals(text))clock.textChanged();
+            player=text;left=sprite;
+        }
+        revisions[side]++;serial++;
+        timestamps[side]=last=SystemClock.elapsedRealtime();
     }
     private static synchronized void sendPreview(String data){
         if(active&&wantPreview){preview=data;wantPreview=false;}
@@ -64,7 +83,9 @@ public final class CaptureService extends Service {
     private MediaProjection projection;
     private TextRecognizer recognizer;
     private Bitmap frame;
-    private boolean busy;
+    private ScanClock[] clocks;
+    private float[] current;
+    private boolean scheduled;
     private int width,height;
     private long next;
     private volatile boolean closed;
@@ -107,11 +128,31 @@ public final class CaptureService extends Service {
         return START_NOT_STICKY;
     }
     private void receive(ImageReader input){
-        if(closed)return;
+        if(closed||scheduled)return;
+        long now=SystemClock.elapsedRealtime();
+        if(!wantPreview&&boxes!=null&&now<next){
+            scheduled=true;
+            worker.postDelayed(()->{scheduled=false;receive(input);},next-now);
+            return;
+        }
         try(Image image=input.acquireLatestImage()){
             float[] config=boxes;
-            if(!active||image==null||busy||(!wantPreview&&(config==null||SystemClock.elapsedRealtime()<next)))return;
+            if(!active||image==null||(!wantPreview&&config==null))return;
             Image.Plane plane=image.getPlanes()[0];
+            if(plane.getPixelStride()!=4){main.post(()->finish("frame"));return;}
+            boolean rival=false,mine=false;
+            int mask=0;
+            if(config!=null&&!wantPreview){
+                if(current!=config){
+                    clocks=new ScanClock[]{new ScanClock(),new ScanClock()};
+                    current=config;
+                }
+                next=now+ScanClock.PROBE_MS;
+                mask=(int)config[16];
+                rival=clocks[1].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&2)!=0?4:12,now);
+                mine=clocks[0].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&1)!=0?0:8,now);
+                if(!rival&&!mine)return;
+            }
             int stride=plane.getRowStride()/4;
             if(frame==null||frame.getWidth()!=stride)frame=Bitmap.createBitmap(stride,height,Bitmap.Config.ARGB_8888);
             frame.copyPixelsFromBuffer(plane.getBuffer());
@@ -124,14 +165,19 @@ public final class CaptureService extends Service {
                 sendPreview("data:image/jpeg;base64,"+Base64.encodeToString(buf.toByteArray(),Base64.NO_WRAP));return;
             }
             if(config==null)return;
-            next=SystemClock.elapsedRealtime()+700;
-            busy=true;
-            int mask=(int)config[16];
-            String l=(mask&4)!=0?sample(config,8):"";
-            String r=(mask&8)!=0?sample(config,12):"";
-            Bitmap p=(mask&1)!=0?crop(config,0):null,o=(mask&2)!=0?crop(config,4):null;
-            scan(p,first->scan(o,second->{publish(config,first,second,l,r);busy=false;}));
+            if(rival)submit(config,mask,1);
+            if(mine)submit(config,mask,0);
         }catch(RuntimeException ex){main.post(()->finish("frame"));}
+    }
+    private void submit(float[] config,int mask,int side){
+        ScanClock clock=clocks[side];
+        clock.busy=true;
+        String sprite=(mask&(4<<side))!=0?sample(config,8+side*4):"";
+        Bitmap text=(mask&(1<<side))!=0?crop(config,side*4):null;
+        scan(text,value->{
+            clock.busy=false;
+            publish(config,side,value,sprite,clock);
+        });
     }
     private String sample(float[] b,int i){
         Rect src=new Rect((int)(width*b[i]),(int)(height*b[i+1]),(int)(width*b[i+2]),(int)(height*b[i+3]));
@@ -164,7 +210,7 @@ public final class CaptureService extends Service {
         recognizer.process(InputImage.fromBitmap(bitmap,0)).addOnCompleteListener(executor,task->{
             bitmap.recycle();
             if(closed||!active)return;
-            if(!task.isSuccessful()){main.post(()->finish("ocr"));return;}
+            if(!task.isSuccessful()){done.accept("");return;}
             String value=task.getResult().getText();
             done.accept(value.substring(0,Math.min(value.length(),160)));
         });

@@ -19,6 +19,10 @@ type Status = {
   error: string;
   seq: number;
   age: number;
+  pSeq?: number;
+  oSeq?: number;
+  pAge?: number;
+  oAge?: number;
   player: string;
   opponent: string;
   preview?: string;
@@ -29,7 +33,7 @@ const bridge = registerPlugin<{
   start(): Promise<void>;
   stop(): Promise<void>;
   preview(): Promise<void>;
-  status(): Promise<Status>;
+  status(after: { pSeq: number; oSeq: number }): Promise<Status>;
   configure(v: { coords: number[]; method: Method }): Promise<void>;
 }>("BattleCapture");
 export const android = Capacitor.getPlatform() === "android";
@@ -121,9 +125,12 @@ export function useScanner() {
   const [error, alert] = useState("");
   const [stale, delay] = useState(false);
   const [readings, update] = useState([empty(), empty()]);
-  const last = useRef(0);
+  const last = useRef([0, 0]);
+  const expired = useRef([false, false]);
   function reset() {
-    last.current = 0;
+    last.current = [0, 0];
+    expired.current = [false, false];
+    source(["", ""]);
     update([empty(), empty()]);
     raw(["", ""]);
     delay(false);
@@ -187,7 +194,10 @@ export function useScanner() {
       timer = 0;
     async function tick() {
       try {
-        const s = await bridge.status();
+        const s = await bridge.status({
+          pSeq: last.current[0],
+          oSeq: last.current[1],
+        });
         if (cancelled) return;
         if (!s.active) {
           clear();
@@ -197,36 +207,48 @@ export function useScanner() {
         if (s.preview) photo(s.preview);
         delay(s.age > 4500);
         if (mode === "live") {
-          if (s.age > 4500) {
-            update([empty(), empty()]);
-            raw(["", ""]);
-          } else if (s.seq > last.current) {
-            last.current = s.seq;
-            const text = [s.player, s.opponent];
-            raw(text);
-            const from: string[] = [];
-            const ids = text.map((line, i) => {
-              const ocr = textual(method, i) ? match(line) : 0;
-              const image = visual(method, i)
-                ? detect(unpackRGB((i ? s.right : s.left) || "", masks[i]), i)
-                : 0;
-              const id = resolveSide(method, i, ocr, image);
-              from.push(
-                !id
-                  ? "—"
-                  : image === id && ocr === id
-                    ? "2D + OCR"
-                    : image === id
-                      ? "2D"
-                      : "OCR",
-              );
-              return id;
+          const ages = [s.pAge ?? s.age, s.oAge ?? s.age];
+          const seq = [s.pSeq ?? s.seq, s.oSeq ?? s.seq];
+          const text = [s.player || "", s.opponent || ""];
+          const from = ["", ""];
+          const ids = seq.map((revision, i) => {
+            if (ages[i] > 4500) {
+              if (expired.current[i]) return null;
+              expired.current[i] = true;
+              text[i] = "";
+              return 0;
+            }
+            if (revision <= last.current[i]) return null;
+            last.current[i] = revision;
+            expired.current[i] = false;
+            const ocr = textual(method, i) ? match(text[i]) : 0;
+            const image = visual(method, i)
+              ? detect(unpackRGB((i ? s.right : s.left) || "", masks[i]), i)
+              : 0;
+            const id = resolveSide(method, i, ocr, image);
+            from[i] = !id
+              ? "—"
+              : image === id && ocr === id
+                ? "2D + OCR"
+                : image === id
+                  ? "2D"
+                  : "OCR";
+            return id;
+          });
+          if (ids.some((id) => id !== null)) {
+            const merge = (old: string[], next: string[]) =>
+              old.every((v, i) => ids[i] === null || v === next[i])
+                ? old
+                : old.map((v, i) => (ids[i] === null ? v : next[i]));
+            raw((prev) => merge(prev, text));
+            source((prev) => merge(prev, from));
+            update((prev) => {
+              const result = prev.map((r, i) => advance(r, ids[i]));
+              return result.every((r, i) => r === prev[i]) ? prev : result;
             });
-            source(from);
-            update((prev) => prev.map((r, i) => advance(r, ids[i])));
           }
         }
-        timer = window.setTimeout(tick, 350);
+        timer = window.setTimeout(tick, mode === "live" ? 75 : 300);
       } catch {
         if (!cancelled) {
           stop();

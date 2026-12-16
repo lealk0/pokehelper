@@ -197,3 +197,19 @@ test("partial match across a UI bar, with and without explicit exclusion", () =>
     [[0, 0, 0.5, 0.5]],
   );
 });
+test("independent revisions cannot confirm duplicate frames during switches", () => {
+  let states = [empty(), empty()];
+  function step(a, b) {
+    states = states.map((s, i) => advance(s, [a, b][i]));
+    return states.map((s) => s.id);
+  }
+  assert.deepEqual(step(25, 781), [0, 0]);
+  assert.deepEqual(step(25, null), [25, 0]);
+  assert.deepEqual(step(null, 781), [25, 781]);
+  assert.deepEqual(step(null, 0), [25, 0]);
+  assert.deepEqual(step(null, 6), [25, 0]);
+  assert.deepEqual(step(25, null), [25, 0]);
+  assert.deepEqual(step(null, 445), [25, 0]);
+  assert.deepEqual(step(null, 445), [25, 445]);
+  assert.deepEqual(step(0, null), [0, 445]);
+});

@@ -474,3 +474,9 @@ dialog:has(.scanner) {
   );
   pointer-events: none;
 }
+.liveHint {
+  font-size: 0.88em;
+  color: #bed0ec;
+  text-align: center;
+  margin: 0.4em 0;
+}

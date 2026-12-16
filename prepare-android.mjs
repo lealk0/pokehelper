@@ -33,12 +33,17 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 7")
-    .replace(/versionName "[^"]+"/, 'versionName "0.7.0"'),
+    .replace(/versionCode \d+/, "versionCode 8")
+    .replace(/versionName "[^"]+"/, 'versionName "0.8.0"'),
 );
 
 const pkg = base + "java/io/github/lealk0/pokehelper/demo/";
-for (const name of ["MainActivity", "BattleCapture", "CaptureService"])
+for (const name of [
+  "MainActivity",
+  "BattleCapture",
+  "CaptureService",
+  "ScanClock",
+])
   writeFileSync(pkg + name + ".java", readFileSync("native/" + name + ".java"));
 let xml = readFileSync(manifest, "utf8");
 if (!xml.includes(".CaptureService")) {

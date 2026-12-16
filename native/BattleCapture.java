@@ -35,7 +35,7 @@ public class BattleCapture extends Plugin {
     }
 
     @PluginMethod public void status(PluginCall call) {
-        call.resolve(CaptureService.snapshot());
+        call.resolve(CaptureService.snapshot(call.getInt("pSeq",0),call.getInt("oSeq",0)));
     }
     @PluginMethod public void configure(PluginCall call) {
         try {

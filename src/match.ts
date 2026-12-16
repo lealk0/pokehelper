@@ -52,7 +52,10 @@ export function matcher(dex: Entry[]) {
 }
 export type Reading = { candidate: number; count: number; id: number };
 export const empty = (): Reading => ({ candidate: 0, count: 0, id: 0 });
-export function advance(before: Reading, id: number): Reading {
+export function advance(before: Reading, id: number | null): Reading {
+  // null is no new frame for this side. Zero means a fresh but unreadable frame.
+  if (id === null || (before.id === id && (id !== 0 || before.count === 0)))
+    return before;
   if (!id) return empty();
   const count = before.candidate === id ? before.count + 1 : 1;
   return { candidate: id, count, id: count >= 2 ? id : 0 };

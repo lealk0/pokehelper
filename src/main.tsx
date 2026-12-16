@@ -33,8 +33,16 @@ function App() {
   const { lang, game, anim } = opts;
   const [screen, show] = useState<Screen>("battle");
   const live = scan.mode === "live";
+  const [manualPlayer, pin] = useState(0);
+  const [follow, track] = useState(-1);
+  useEffect(() => {
+    if (!live) pin(0);
+  }, [live]);
+  const automatic = (i: number) => live && (i === 1 || !manualPlayer);
   const ids = live
-    ? scan.readings.map((s, i) => s.id || opts.ids[i])
+    ? scan.readings.map((s, i) =>
+        i === 0 && manualPlayer ? manualPlayer : s.id || opts.ids[i],
+      )
     : opts.ids;
   useEffect(() => {
     if (scan.mode === "preview" && screen !== "scan") scan.stop();
@@ -45,7 +53,7 @@ function App() {
   const [type, filterType] = useState("");
   const [page, paginate] = useState(0);
   const [query, search] = useState("");
-  const [selected, select] = useState(3);
+  const [fixed, select] = useState(3);
   const [origin, from] = useState<Screen>("battle");
   const dialog = useRef<HTMLDialogElement>(null);
   const home = () => show("battle");
@@ -83,13 +91,23 @@ function App() {
     detail: t("Detalles", "Details"),
   };
   const lookup = (id: number) => forGame(dex[id - 1], game, lang);
+  const following = live && screen === "detail" && follow >= 0;
+  const waiting = following && automatic(follow) && !scan.readings[follow].id;
+  const selected = following ? ids[follow] : fixed;
   const detail = lookup(selected);
-  function open(id: number) {
+  function open(id: number, side = -1) {
+    track(live ? side : -1);
     select(id);
     from(screen);
     show("detail");
   }
   function change(i: number, id: number) {
+    if (live && i === 0) {
+      pin(id);
+      set({ ...opts, ids: [id, opts.ids[1]] });
+      home();
+      return;
+    }
     if (live) scan.stop();
     set({ ...opts, ids: ids.map((v, j) => (j === i ? id : v)) });
     home();
@@ -176,14 +194,17 @@ function App() {
       </header>
       <section className="cards grid grid-cols-2">
         {ids.map((id, i) => {
-          if (live && !scan.readings[i].id)
+          if (automatic(i) && !scan.readings[i].id)
             return (
               <button
                 className="card pending"
                 key={i}
                 onClick={() => show("scan")}
               >
-                <h2>{role[i]}</h2>
+                <h2>
+                  {role[i]}
+                  {live && i === 0 && manualPlayer ? " · M" : ""}
+                </h2>
                 <span>
                   {scan.stale
                     ? t("Sin señal", "No signal")
@@ -197,10 +218,13 @@ function App() {
             <button
               className="card"
               key={i}
-              onClick={() => open(id)}
+              onClick={() => open(id, i)}
               aria-label={role[i] + " · " + s.name}
             >
-              <h2>{role[i]}</h2>
+              <h2>
+                {role[i]}
+                {live && i === 0 && manualPlayer ? " · M" : ""}
+              </h2>
               <LocalSprite
                 asset={art.pack.get(id)}
                 play={anim && screen === "battle"}
@@ -364,6 +388,33 @@ function App() {
                 ))}
               </div>
             )}
+            {live && screen === "switch" && (
+              <div className="liveHint">
+                {side === 1 ? (
+                  t(
+                    "Elegir el rival detiene la captura.",
+                    "Choosing the opponent stops capture.",
+                  )
+                ) : manualPlayer ? (
+                  <button
+                    onClick={() => {
+                      pin(0);
+                      home();
+                    }}
+                  >
+                    {t(
+                      "Volver a detección automática",
+                      "Resume automatic detection",
+                    )}
+                  </button>
+                ) : (
+                  t(
+                    "Fija tu Pokémon. El rival seguirá en automático.",
+                    "Pin your Pokémon. Opponent stays automatic.",
+                  )
+                )}
+              </div>
+            )}
             <input
               type="search"
               aria-label={titles.dex}
@@ -432,7 +483,12 @@ function App() {
             {pager}
           </>
         )}
-        {screen === "detail" && (
+        {screen === "detail" && waiting && (
+          <p>
+            {role[follow]} · {t("Buscando…", "Scanning…")}
+          </p>
+        )}
+        {screen === "detail" && !waiting && (
           <div className="text-center">
             <LocalSprite
               asset={art.pack.get(selected)}
@@ -488,6 +544,14 @@ function App() {
               <br />
               <em>{detail.line}</em>
             </p>
+            {live && (
+              <p>
+                {t(
+                  "Elegir un rival manual detiene la captura.",
+                  "Selecting a manual opponent stops capture.",
+                )}
+              </p>
+            )}
             <div className="flex justify-center gap-3">
               {role.map((r, i) => (
                 <button key={i} onClick={() => change(i, selected)}>

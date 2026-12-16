@@ -1,4 +1,4 @@
-# PokeHelper · 0.7.0
+# PokeHelper · 0.8.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -26,7 +26,15 @@ Es una compilación de prueba con firma temporal. Si una futura actualización m
 
 El detector visual compara referencias enseñadas localmente. La colección de sprites de la interfaz es ilustrativa y no funciona como modelo universal para otros estilos. Cuando falta una referencia o hay ambigüedad, el modo visual indica que está buscando. El perfil de pantalla y el de datos son independientes. Sin reconocimiento de combates dobles ni modelado 3D. Los efectos, las sombras, los fondos detallados, las animaciones, la escala y los cambios de estilo pueden afectar al resultado.
 
-La captura se procesa en memoria y termina al ocultar la app o seleccionar una especie manualmente. Solo se persisten las áreas, las preferencias y los patrones que guardas expresamente. No hay detección automática de menús. Evita mostrar información privada. La precisión en hardware real no está medida.
+La captura se procesa en memoria y termina al ocultar la app o seleccionar al rival manualmente. Solo se persisten las áreas, las preferencias y los patrones que guardas expresamente. No hay detección automática de menús. Evita mostrar información privada. La precisión en hardware real no está medida.
+
+### Cambios de rival en directo
+
+Para Pokémon Añil prueba **Nuzlocke** o **Nombres**. Ajusta **Rival · Nombre** sobre el nombre, dejando fuera nivel, PS e iconos. Inicia la detección una sola vez. Mientras PokeHelper siga visible, la tarjeta y los detalles abiertos desde el combate siguen al rival. Las fichas abiertas desde la Pokédex permanecen en la especie consultada.
+
+Con la captura activa, **Cambiar → Tu Pokémon** fija tu especie (M) sin detener la lectura del rival. **Cambiar → Tu Pokémon → Volver a detección automática** quita la selección fija. Al elegir manualmente al rival se sale de la captura. En modo Sprites solo se reconocen las especies enseñadas para ese lado y perfil.
+
+El lector comprueba cambios visuales cada 100 ms como máximo cuando recibe fotogramas. Al detectar cambios acelera las lecturas de ese lado. Las áreas estables se vuelven a leer tras 650 ms. La interfaz consulta los resultados cada 75 ms y requiere dos lecturas distintas coincidentes. Estos intervalos internos no garantizan una latencia en la consola. Si un nombre desaparece o cambia, se oculta la identificación anterior hasta confirmar otra. Sin fotogramas recientes, el resultado caduca.
 
 ### Cuando un botón o una barra tapa el sprite
 

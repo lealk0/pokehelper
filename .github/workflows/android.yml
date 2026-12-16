@@ -25,6 +25,10 @@ jobs:
           java-version: '21'
       - run: npm ci
       - run: npm test
+      - name: Check independent sampling clocks
+        run: |
+          javac -d "$RUNNER_TEMP/clock" native/ScanClock.java tests/ScanClockTest.java
+          java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.ScanClockTest
       - run: npm run build
       - run: npm run android:prepare
       - run: cd android && bash gradlew --no-daemon assembleDebug
@@ -55,4 +59,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.7.0 · Reconocimiento parcial de sprites 2D y zonas de exclusión por perfil. Vuelve a enseñar tus referencias para usar la detección parcial. Nombres, Nuzlocke, Mixto y Sprites · 1025 sprites integrados, incluidos 37 retratos animados. Créditos de PMD SpriteCollab en Ajustes. Uso no comercial. APK de depuración con firma temporal. Una nueva compilación puede requerir desinstalar la anterior y perder los ajustes locales." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.8.0 · Seguimiento automático e independiente del rival. Puedes fijar tu Pokémon sin detener al rival. Detector experimental. Nombres, Nuzlocke, Mixto y Sprites · 1025 sprites integrados, incluidos 37 retratos animados. Créditos de PMD SpriteCollab en Ajustes. Uso no comercial. APK de depuración con firma temporal. Una nueva compilación puede requerir desinstalar la anterior y perder los ajustes locales." --latest
