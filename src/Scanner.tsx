@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   compile,
+  relativeMasks,
   signature,
   unpackRGB,
   resolveSide,
@@ -54,7 +55,10 @@ function layout(saved: Profiles, name: string) {
   const old = saved[name];
   return defaults.map((v, i) => old?.[i] || v);
 }
-type Library = Record<string, { method: Method; samples: Sample[] }>;
+type Library = Record<
+  string,
+  { method: Method; samples: Sample[]; exclusions?: Box[][] }
+>;
 function getLibrary(): Library {
   try {
     return JSON.parse(localStorage.getItem("ph.vision1") || "{}") || {};
@@ -78,6 +82,13 @@ export function useScanner() {
   const [library, write] = useState(getLibrary);
   const key = name.trim();
   const samples = library[key]?.samples || none;
+  const [exclusions, exclude] = useState<Box[][]>(
+    () => library[key]?.exclusions ?? [[], []],
+  );
+  const masks = React.useMemo(
+    () => [0, 1].map((i) => relativeMasks(boxes[i + 2], exclusions[i])),
+    [boxes, exclusions],
+  );
   const [method, chooseMethod] = useState<Method>(
     library[key]?.method || "names",
   );
@@ -86,7 +97,7 @@ export function useScanner() {
   const [warning, warn] = useState(false);
   function persist(items: Sample[]) {
     if (!key || key in Object.prototype) return false;
-    const next = { ...library, [key]: { method, samples: items } };
+    const next = { ...library, [key]: { method, samples: items, exclusions } };
     try {
       localStorage.setItem("ph.vision1", JSON.stringify(next));
       write(next);
@@ -99,6 +110,7 @@ export function useScanner() {
   }
   function chooseProfile(v: string) {
     rename(v);
+    exclude(library[v]?.exclusions ?? [[], []]);
     mark(layout(saved, v));
     chooseMethod(library[v]?.method || "names");
   }
@@ -196,7 +208,7 @@ export function useScanner() {
             const ids = text.map((line, i) => {
               const ocr = textual(method, i) ? match(line) : 0;
               const image = visual(method, i)
-                ? detect(unpackRGB((i ? s.right : s.left) || ""), i)
+                ? detect(unpackRGB((i ? s.right : s.left) || "", masks[i]), i)
                 : 0;
               const id = resolveSide(method, i, ocr, image);
               from.push(
@@ -227,11 +239,14 @@ export function useScanner() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [mode, method, detect]);
+  }, [mode, method, detect, masks]);
   return {
     mode,
     method,
     chooseMethod,
+    exclusions,
+    exclude,
+    masks,
     samples,
     persist,
     warning,
@@ -265,6 +280,8 @@ export function Scanner({
   const t = (a: string, b: string) => (lang ? b : a);
 
   const [area, selectArea] = useState(2);
+  const [drawing, draw] = useState(false);
+  const [draft, outline] = useState<Box | null>(null);
   const [query, search] = useState("");
   const [notice, report] = useState("");
   const img = useRef<HTMLImageElement>(null);
@@ -278,6 +295,11 @@ export function Scanner({
     i < 2 ? textual(s.method, i) : visual(s.method, i - 2),
   );
   const target = slots.includes(area) ? area : slots[0];
+  const ignored = s.exclusions[target - 2] || [];
+  function setIgnored(next: Box[]) {
+    s.exclude(s.exclusions.map((v, i) => (i === target - 2 ? next : v)));
+    report("");
+  }
   function teach(id: number) {
     const el = img.current;
     if (!el?.naturalWidth) return;
@@ -300,7 +322,7 @@ export function Scanner({
     const rgb = new Uint8Array(12288);
     for (let i = 0; i < 4096; i++)
       rgb.set(data.subarray(4 * i, 4 * i + 3), 3 * i);
-    const key = signature(rgb);
+    const key = signature(rgb, s.masks[target - 2]);
     if (!key) {
       report(
         t(
@@ -332,7 +354,7 @@ export function Scanner({
       clamp((e.clientY - r.top) / r.height),
     ];
   };
-  function move(e: React.PointerEvent<HTMLDivElement>) {
+  function move(e: React.PointerEvent<HTMLDivElement>, finish = false) {
     if (!origin.current) return;
     const [x, y] = point(e),
       [a, b] = origin.current;
@@ -343,6 +365,23 @@ export function Scanner({
       Math.max(x, a),
       Math.max(y, b),
     ];
+    if (drawing && target >= 2) {
+      if (!finish) {
+        outline(box);
+        return;
+      }
+      if (relativeMasks(s.boxes[target], [box]).length) {
+        setIgnored([...ignored, box]);
+        draw(false);
+      } else
+        report(
+          t(
+            "Marca sobre el recuadro del sprite.",
+            "Mark inside the sprite area.",
+          ),
+        );
+      return;
+    }
     s.mark(s.boxes.map((v, i) => (i === target ? box : v)));
   }
   return (
@@ -409,6 +448,7 @@ export function Scanner({
                 onChange={(e) => {
                   const v = e.target.value;
                   s.chooseProfile(v);
+                  draw(false);
                   selectArea(0);
                   search("");
                   report("");
@@ -435,6 +475,7 @@ export function Scanner({
                 value={s.method}
                 onChange={(e) => {
                   s.chooseMethod(e.target.value as Method);
+                  draw(false);
                   selectArea(e.target.value === "nuzlocke" ? 2 : 0);
                   search("");
                   report("");
@@ -476,6 +517,7 @@ export function Scanner({
                     aria-pressed={target === i}
                     onClick={() => {
                       selectArea(i);
+                      draw(false);
                       search("");
                       report("");
                     }}
@@ -485,18 +527,56 @@ export function Scanner({
                   </button>
                 ))}
               </div>
+              {target >= 2 && (
+                <div className="mask-tools">
+                  <button
+                    disabled={ignored.length >= 4}
+                    aria-pressed={drawing}
+                    onClick={() => {
+                      draw(!drawing);
+                      report("");
+                    }}
+                  >
+                    {drawing
+                      ? t("Cancelar", "Cancel")
+                      : t("Ignorar zona", "Ignore area")}
+                  </button>
+                  {ignored.length > 0 && (
+                    <button
+                      onClick={() => {
+                        setIgnored(ignored.slice(0, -1));
+                        draw(false);
+                      }}
+                    >
+                      {t("Deshacer", "Undo")} ({ignored.length})
+                    </button>
+                  )}
+                  {drawing && (
+                    <small>
+                      {t(
+                        "Dibuja sobre lo que tapa al Pokémon.",
+                        "Drag across the obstruction.",
+                      )}
+                    </small>
+                  )}
+                </div>
+              )}
               <div
                 className="shot"
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId);
                   origin.current = point(e);
                 }}
-                onPointerMove={move}
+                onPointerMove={(e) => move(e)}
                 onPointerUp={(e) => {
-                  move(e);
+                  move(e, true);
+                  outline(null);
                   origin.current = null;
                 }}
-                onPointerCancel={() => (origin.current = null)}
+                onPointerCancel={() => {
+                  origin.current = null;
+                  outline(null);
+                }}
               >
                 <img
                   ref={img}
@@ -521,6 +601,21 @@ export function Scanner({
                       />
                     ),
                 )}
+                {target >= 2 &&
+                  [...ignored, ...(draft ? [draft] : [])].map(
+                    ([x, y, r, b], i) => (
+                      <i
+                        className="excluded"
+                        key={"mask" + i}
+                        style={{
+                          left: x * 100 + "%",
+                          top: y * 100 + "%",
+                          width: (r - x) * 100 + "%",
+                          height: (b - y) * 100 + "%",
+                        }}
+                      />
+                    ),
+                  )}
               </div>
               {target >= 2 && (
                 <div className="teach">
@@ -556,6 +651,17 @@ export function Scanner({
                     !findSpecies(query).length &&
                     t("Sin resultados", "No results")}
                   <div role="status">{notice}</div>
+                  {ignored.length > 0 &&
+                    s.samples.some(
+                      (v) => v.side === target - 2 && v.key.length < 1200,
+                    ) && (
+                      <p>
+                        {t(
+                          "Vuelve a enseñar las referencias de la versión 0.6 para usar las zonas ignoradas.",
+                          "Teach 0.6 references again to use ignored areas.",
+                        )}
+                      </p>
+                    )}
                   <details>
                     <summary>
                       {t("Referencias", "References")} ·{" "}

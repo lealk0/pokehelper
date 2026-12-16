@@ -1,4 +1,4 @@
-# PokeHelper · 0.6.0
+# PokeHelper · 0.7.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -27,6 +27,14 @@ Es una compilación de prueba con firma temporal. Si una futura actualización m
 El detector visual compara referencias enseñadas localmente. La colección de sprites de la interfaz es ilustrativa y no funciona como modelo universal para otros estilos. Cuando falta una referencia o hay ambigüedad, el modo visual indica que está buscando. El perfil de pantalla y el de datos son independientes. Sin reconocimiento de combates dobles ni modelado 3D. Los efectos, las sombras, los fondos detallados, las animaciones, la escala y los cambios de estilo pueden afectar al resultado.
 
 La captura se procesa en memoria y termina al ocultar la app o seleccionar una especie manualmente. Solo se persisten las áreas, las preferencias y los patrones que guardas expresamente. No hay detección automática de menús. Evita mostrar información privada. La precisión en hardware real no está medida.
+
+### Cuando un botón o una barra tapa el sprite
+
+La versión 0.7 compara también zonas visibles de la imagen. Vuelve a enseñar las especies aprendidas en 0.6 para guardar este patrón adicional. Mantén el encuadre del sprite estable y usa una vista sin obstáculos al enseñar si está disponible.
+
+Para elementos fijos, entra en **● 2D → Calibrar / enseñar**, elige **Tú · Sprite** o **Rival · Sprite**, pulsa **Ignorar zona** y arrastra sobre el elemento que estorba. Puedes marcar hasta cuatro zonas por lado, en amarillo. **Deshacer** quita la última. Pulsa **Iniciar detección** para guardar el perfil. Si enseñas con zonas excluidas, la referencia no contiene esas partes. Vuelve a enseñarla para recuperarlas. Las exclusiones no afectan al OCR.
+
+La detección parcial es experimental. Si queda poca información visible, mueve los controles táctiles o espera a que termine el efecto. Los cambios de firma de las versiones de prueba pueden requerir desinstalar y perder la calibración local.
 
 ## Pokédex Nacional
 

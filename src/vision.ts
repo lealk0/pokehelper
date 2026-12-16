@@ -20,7 +20,7 @@ export function resolveSide(
 }
 const N = 64;
 const G = 14;
-export function signature(rgb: Uint8Array) {
+function silhouette(rgb: Uint8Array) {
   if (rgb.length !== N * N * 3) return "";
   const diff = (a: number, b: number) =>
     Math.max(
@@ -101,13 +101,121 @@ export function signature(rgb: Uint8Array) {
   }
   return btoa(data);
 }
-export function unpackRGB(raw: string) {
+// 0.6 templates only have the normalized silhouette. New ones append a fixed
+// 16x16 grid of colour means and edge strength. An overlay can shift the
+// bounding box of a silhouette, but leaves unaffected tiles in the same place.
+const legacySize = 1 + G * G * 4;
+const tiles = 16;
+export type Exclusions = number[][];
+export function signature(rgb: Uint8Array, ignore: Exclusions = []) {
+  if (rgb.length !== 12288) return "";
+  const shape = ignore.length ? "" : silhouette(rgb);
+  let grid = "",
+    features = 0;
+  for (let y = 0; y < tiles; y++)
+    for (let x = 0; x < tiles; x++) {
+      if (
+        ignore.some(
+          ([l, t, r, b]) =>
+            x + 1 > l * tiles &&
+            y + 1 > t * tiles &&
+            x < r * tiles &&
+            y < b * tiles,
+        )
+      ) {
+        grid += String.fromCharCode(0, 0, 0, 255);
+        continue;
+      }
+      const sum = [0, 0, 0];
+      let contrast = 0;
+      for (let yy = 0; yy < 4; yy++)
+        for (let xx = 0; xx < 4; xx++) {
+          const p = ((4 * y + yy) * N + 4 * x + xx) * 3;
+          for (let c = 0; c < 3; c++) {
+            const v = rgb[p + c];
+            sum[c] += v;
+            if (xx) contrast += Math.abs(v - rgb[p + c - 3]);
+            if (yy) contrast += Math.abs(v - rgb[p + c - 3 * N]);
+          }
+        }
+      const edge = Math.min(254, Math.round(contrast / 24));
+      if (edge >= 24) features++;
+      grid += String.fromCharCode(...sum.map((v) => v >> 4), edge);
+    }
+  if (!shape && features < 10) return "";
+  return btoa((shape ? atob(shape) : "\0".repeat(legacySize)) + grid);
+}
+function partial(a: string, b: string) {
+  if (a.length <= legacySize || b.length <= legacySize) return 0;
+  let best = 0;
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      let total = 0,
+        hits = 0,
+        quality = 0,
+        regions = 0,
+        edgeMatches = 0;
+      for (let y = 0; y < tiles; y++)
+        for (let x = 0; x < tiles; x++) {
+          const i = legacySize + 4 * (y * tiles + x),
+            e = b.charCodeAt(i + 3);
+          if (
+            e < 24 ||
+            e === 255 ||
+            y + dy < 0 ||
+            x + dx < 0 ||
+            y + dy >= tiles ||
+            x + dx >= tiles
+          )
+            continue;
+          const j = i + 4 * (dy * tiles + dx),
+            v = a.charCodeAt(j + 3);
+          if (v === 255) continue;
+          total++;
+          if (v < 12) continue;
+          const d =
+            (Math.abs(a.charCodeAt(j) - b.charCodeAt(i)) +
+              Math.abs(a.charCodeAt(j + 1) - b.charCodeAt(i + 1)) +
+              Math.abs(a.charCodeAt(j + 2) - b.charCodeAt(i + 2))) /
+            3;
+          const loss = d + 0.18 * Math.abs(v - e);
+          if (loss > 43) continue;
+          hits++;
+          quality += 1 - loss / 55;
+          if (e >= 42 && v >= 28) edgeMatches++;
+          regions |= 1 << ((y >> 2) * 4 + (x >> 2));
+        }
+      // Require independent edges in several areas. A shared UI bar alone
+      // or a blank capture must never count as a successful partial match.
+      if (
+        hits < 12 ||
+        edgeMatches < 5 ||
+        hits < total * 0.51 ||
+        regions.toString(2).split("1").length < 5
+      )
+        continue;
+      best = Math.max(
+        best,
+        0.54 + (0.34 * hits) / total + (0.12 * quality) / hits,
+      );
+    }
+  return best;
+}
+export function unpackRGB(raw: string, ignore: Exclusions = []) {
   if (raw.length !== 16384) return "";
   const bytes = atob(raw);
-  return signature(Uint8Array.from(bytes, (c) => c.charCodeAt(0)));
+  return signature(
+    Uint8Array.from(bytes, (c) => c.charCodeAt(0)),
+    ignore,
+  );
 }
 export function similarity(a: string, b: string) {
-  if (!a || a.length !== b.length) return 0;
+  if (!a || !b) return 0;
+  const local = partial(a, b);
+  if (!a.charCodeAt(0) || !b.charCodeAt(0)) return local;
+  a = a.slice(0, legacySize);
+  b = b.slice(0, legacySize);
+  if (a.length !== b.length) return local;
   let overlap = 0,
     union = 0,
     delta = 0;
@@ -123,9 +231,9 @@ export function similarity(a: string, b: string) {
       d += Math.abs(a.charCodeAt(i + j) - b.charCodeAt(i + j));
     delta += m * Math.min(1, d / 300);
   }
-  if (!overlap) return 0;
+  if (!overlap) return local;
   return Math.max(
-    0,
+    local,
     1 -
       0.48 * (1 - overlap / union) -
       (0.47 * delta) / overlap -
@@ -151,4 +259,18 @@ export function compile(samples: Sample[]) {
     }
     return best >= 0.81 && best - next >= 0.055 ? id : 0;
   };
+}
+
+// Store rectangles in preview coordinates so moving the sprite box does
+// not move the overlay. Only intersections affect this side of the battle.
+export function relativeMasks([l, t, r, b]: number[], areas: Exclusions) {
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  return areas
+    .map(([x, y, u, v]) => [
+      clamp((x - l) / (r - l)),
+      clamp((y - t) / (b - t)),
+      clamp((u - l) / (r - l)),
+      clamp((v - t) / (b - t)),
+    ])
+    .filter(([x, y, u, v]) => u > x && v > y);
 }

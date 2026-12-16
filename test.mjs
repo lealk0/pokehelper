@@ -158,3 +158,42 @@ test("name, visual, hybrid and Nuzlocke policies", () => {
   assert.equal(textual("nuzlocke", 0), false);
   assert.equal(visual("nuzlocke", 1), false);
 });
+
+import { relativeMasks } from "./src/vision.ts";
+function covered(body, rect, color) {
+  const pixels = sample(0, body);
+  for (let y = rect[1]; y < rect[3]; y++)
+    for (let x = rect[0]; x < rect[2]; x++) pixels.set(color, (y * 64 + x) * 3);
+  return pixels;
+}
+test("partial match across a UI bar, with and without explicit exclusion", () => {
+  const key = signature(sample()),
+    read = compile([{ id: 3, side: 0, key }]);
+  const strip = [0, 35, 64, 46],
+    hidden = covered(undefined, strip, [65, 67, 90]);
+  const ignore = [strip.map((v) => v / 64)];
+  assert.equal(read(signature(hidden), 0), 3);
+  assert.equal(read(signature(hidden, ignore), 0), 3);
+  assert.equal(
+    read(signature(covered([200, 30, 240], strip, [65, 67, 90]), ignore), 0),
+    0,
+  );
+  assert.equal(
+    read(signature(covered(undefined, [0, 0, 64, 64], [65, 67, 90])), 0),
+    0,
+  );
+  assert.equal(read(signature(hidden, [[0, 0, 1, 1]]), 0), 0);
+  assert.equal(read(signature(hidden), 1), 0);
+  const old = btoa(atob(key).slice(0, 785));
+  assert.equal(compile([{ id: 3, side: 0, key: old }])(key, 0), 3);
+  assert.deepEqual(
+    relativeMasks(
+      [0.25, 0.25, 0.75, 0.75],
+      [
+        [0, 0, 0.5, 0.5],
+        [0.8, 0.8, 1, 1],
+      ],
+    ),
+    [[0, 0, 0.5, 0.5]],
+  );
+});
