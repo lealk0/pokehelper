@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { color, dex, findSpecies, forGame, games } from "./src/data.ts";
 test("initial totals", () =>
   assert.deepEqual(
-    dex.slice(0, 2).map((s) => forGame(s, 0).total),
+    [dex[2], dex[5]].map((s) => forGame(s, 0).total),
     [525, 534],
   ));
 test("stat boundaries", () =>
@@ -20,13 +20,36 @@ test("stat boundaries", () =>
     "#44e1d1",
   ]));
 test("search", () =>
-  assert.deepEqual(findSpecies("  cHaR "), findSpecies("#006")));
+  assert.deepEqual(findSpecies("  cHaRiZarD "), findSpecies("#006")));
 test("profiles", () => {
   for (const i of games.keys())
     for (const s of dex) {
       assert.equal(s.stats.length, 6);
       assert.ok(forGame(s, i).total > 0);
     }
-  assert.equal(forGame(dex[5], 0).line, "Snorlax");
-  assert.match(forGame(dex[5], 5).line, /Munchlax/);
+  assert.equal(forGame(dex[142], 0).line, "Snorlax");
+  assert.match(forGame(dex[142], 5).line, /Munchlax/);
+});
+test("National Pokédex", () => {
+  assert.equal(dex.length, 1025);
+  for (const [i, s] of dex.entries()) {
+    assert.equal(s.id, i + 1);
+    for (const game of [0, 5, 8]) {
+      const d = forGame(s, game);
+      assert.ok(d.stats.every((v) => v > 0 && v <= 255));
+      assert.ok(d.types.length && d.types.every(Boolean));
+      assert.ok(d.ability !== "—");
+    }
+  }
+  assert.equal(findSpecies("Pecharunt")[0].id, 1025);
+  assert.equal(findSpecies("Nidoran♀")[0].id, 29);
+  assert.equal(findSpecies("Codigo cero")[0].id, 772);
+  assert.equal(findSpecies("Mr Mime")[0].id, 122);
+  assert.equal(findSpecies("25").length, 1);
+  assert.equal(forGame(dex[24], 0).total, 300);
+  assert.equal(forGame(dex[24], 8).total, 320);
+  assert.equal(forGame(dex[34], 0).types[0], "Normal");
+  assert.equal(forGame(dex[34], 8).types[0], "Fairy");
+  assert.equal(forGame(dex[1024], 0).fallback, true);
+  assert.match(forGame(dex[5], 8).weak, /Roca ×4/);
 });

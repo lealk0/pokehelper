@@ -289,3 +289,41 @@ button[aria-pressed="true"] {
     margin-top: 0.12rem;
   }
 }
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.4em;
+  align-items: center;
+  font-size: 0.87em;
+  margin-bottom: 0.4em;
+  color: #c1cee4;
+}
+.filters select {
+  background: #182844;
+  min-width: 0;
+  padding: 0.6em 0.2em;
+  color: white;
+}
+.pager {
+  font-size: 0.87em;
+}
+.pager button:disabled {
+  color: #7587a5;
+}
+.card {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.card .tags span {
+  padding-inline: 0.32rem;
+  font-size: 0.74rem;
+}
+.card small {
+  font-size: 0.74rem;
+}
+.card strong {
+  white-space: nowrap;
+}
+dialog em {
+  overflow-wrap: anywhere;
+}

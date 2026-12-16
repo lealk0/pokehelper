@@ -3,10 +3,19 @@ import { createRoot } from "react-dom/client";
 import "@fontsource/pixelify-sans/latin-600.css";
 import "@fontsource/pixelify-sans/latin-700.css";
 import "./style.css";
-import { dex, types, code, forGame, color, findSpecies, games } from "./data";
+import {
+  localized,
+  dex,
+  types,
+  code,
+  forGame,
+  color,
+  findSpecies,
+  games,
+} from "./data";
 import { Sprite } from "./Sprite";
 
-const initial = { lang: 0, game: 0, anim: true, ids: [3, 6] };
+const initial = { lang: 0, game: 8, anim: true, ids: [3, 6] };
 function boot() {
   try {
     return JSON.parse(localStorage.getItem("ph.v1") || "null") ?? initial;
@@ -21,6 +30,9 @@ function App() {
   const t = (es: string, en: string) => (lang ? en : es);
   const [screen, show] = useState<Screen>("battle");
   const [side, choose] = useState(0);
+  const [gen, filterGen] = useState(0);
+  const [type, filterType] = useState("");
+  const [page, paginate] = useState(0);
   const [query, search] = useState("");
   const [selected, select] = useState(3);
   const [origin, from] = useState<Screen>("battle");
@@ -58,11 +70,7 @@ function App() {
     settings: t("Ajustes", "Settings"),
     detail: t("Detalles", "Details"),
   };
-  const lookup = (id: number) =>
-    forGame(
-      dex.find((s) => s.id === id)!,
-      game,
-    );
+  const lookup = (id: number) => forGame(dex[id - 1], game, lang);
   const detail = lookup(selected);
   function open(id: number) {
     select(id);
@@ -73,7 +81,43 @@ function App() {
     set({ ...opts, ids: ids.map((v, j) => (j === i ? id : v)) });
     home();
   }
-  const list = findSpecies(query);
+  const profile = (i: number) =>
+    i === 8 ? t("Nacional", "National") : games[i];
+  const list = React.useMemo(
+    () =>
+      findSpecies(query).filter(
+        (s) =>
+          (!gen || s.gen === gen) &&
+          (!type || forGame(s, game).types.some((k) => k === type)),
+      ),
+    [query, gen, type, game],
+  );
+  const pages = Math.ceil(list.length / 40);
+  const pager = pages > 1 && (
+    <div className="pager flex items-center justify-between">
+      <button
+        disabled={!page}
+        onClick={() => {
+          paginate(page - 1);
+          dialog.current!.scrollTop = 0;
+        }}
+      >
+        ‹ {t("Anterior", "Prev")}
+      </button>
+      <span>
+        {page + 1} / {pages}
+      </span>
+      <button
+        disabled={page + 1 >= pages}
+        onClick={() => {
+          paginate(page + 1);
+          dialog.current!.scrollTop = 0;
+        }}
+      >
+        {t("Siguiente", "Next")} ›
+      </button>
+    </div>
+  );
   const back = () => show(screen === "detail" ? origin : "battle");
   const badges = (s: typeof detail) => (
     <div className="tags flex justify-center">
@@ -91,7 +135,7 @@ function App() {
           Poke<b>Helper</b>
         </h1>
         <button className="profile ml-auto" onClick={() => show("game")}>
-          {games[game]} ▾
+          {profile(game)} ▾
         </button>
         <span className="demo">DEMO</span>
         <button
@@ -120,9 +164,14 @@ function App() {
               <h2>{role[i]}</h2>
               <Sprite n={s.sprite} flip={!!i} />
               <small>
-                {code(id)} · {id < 152 ? "Kanto" : "Johto"}
+                {code(id)} · {s.region}
+                {s.fallback ? " · IX" : ""}
               </small>
-              <strong>{s.name}</strong>
+              <strong
+                style={{ fontSize: s.name.length > 10 ? "1.09rem" : undefined }}
+              >
+                {s.name}
+              </strong>
               {badges(s)}
               <div className="stats">
                 {s.stats.map((v, j) => (
@@ -159,6 +208,9 @@ function App() {
             aria-current={screen === k ? "page" : undefined}
             onClick={() => {
               search("");
+              filterGen(0);
+              filterType("");
+              paginate(0);
               choose(0);
               show(k);
             }}
@@ -199,12 +251,12 @@ function App() {
             </div>
             <div className="row">
               {t("Juego", "Game")}
-              <button onClick={() => show("game")}>{games[game]} ›</button>
+              <button onClick={() => show("game")}>{profile(game)} ›</button>
             </div>
             <p>
               {t(
-                "Simulación local con 8 especies y sprites de ejemplo. Sin captura de pantalla ni reconocimiento automático.",
-                "Local simulation with 8 species and placeholder sprites. No screen capture or automatic recognition.",
+                "Simulación local con 1025 especies y sprites de ejemplo. Sin captura de pantalla ni reconocimiento automático.",
+                "Local simulation with 1025 species and placeholder sprites. No screen capture or automatic recognition.",
               )}
             </p>
             <button
@@ -221,22 +273,23 @@ function App() {
           <>
             <p>
               {t(
-                "Perfiles de demostración · Datos base de las generaciones III y IV.",
-                "Demo profiles · Generation III and IV base data.",
+                "Nacional usa datos de la generación IX. En juegos clásicos, las especies posteriores se marcan con IX y usan esos datos.",
+                "National uses Gen IX data. In classic games, later species are marked IX and use Gen IX data.",
               )}
             </p>
             {games.map((g, i) => (
               <button
                 className="row"
-                key={g}
+                key={profile(i)}
                 onClick={() => {
                   set({ ...opts, game: i });
                   home();
                 }}
               >
-                {g}
+                {profile(i)}
                 <span>
-                  {game === i ? "✓ " : ""}Gen {i < 5 ? "III" : "IV"}
+                  {game === i ? "✓ " : ""}Gen{" "}
+                  {i < 5 ? "III" : i < 8 ? "IV" : "IX"}
                 </span>
               </button>
             ))}
@@ -262,14 +315,51 @@ function App() {
               aria-label={titles.dex}
               placeholder={t("Nombre o número", "Name or number")}
               value={query}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => {
+                search(e.target.value);
+                paginate(0);
+              }}
             />
+            <div className="filters">
+              <select
+                aria-label={t("Generación", "Generation")}
+                value={gen}
+                onChange={(e) => {
+                  filterGen(+e.target.value);
+                  paginate(0);
+                }}
+              >
+                <option value={0}>{t("Todas", "All gens")}</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+                  <option key={i} value={i}>
+                    Gen {i}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={t("Tipo", "Type")}
+                value={type}
+                onChange={(e) => {
+                  filterType(e.target.value);
+                  paginate(0);
+                }}
+              >
+                <option value="">{t("Tipos", "Types")}</option>
+                {Object.entries(types).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {t(v[0], k)}
+                  </option>
+                ))}
+              </select>
+              <span>{list.length} / 1025</span>
+            </div>
+            {pager}
             {!list.length && (
               <p>
                 {t("Sin resultados en esta demo.", "No matches in this demo.")}
               </p>
             )}
-            {list.map((s) => (
+            {list.slice(page * 40, page * 40 + 40).map((s) => (
               <button
                 className="row"
                 key={s.id}
@@ -278,12 +368,13 @@ function App() {
                 }
               >
                 <span>{code(s.id)}</span>
-                {s.name}
+                {localized(s, lang)}
                 <span>
                   {screen === "switch" && ids[side] === s.id ? "✓" : "›"}
                 </span>
               </button>
             ))}
+            {pager}
           </>
         )}
         {screen === "detail" && (
@@ -294,7 +385,8 @@ function App() {
             </h3>
             {badges(detail)}
             <p>
-              {detail.size} · {selected < 152 ? "Kanto" : "Johto"}
+              {detail.size} · {detail.region} · Gen {detail.gen} <br />
+              {t("Datos", "Data")} · Gen {detail.g}
             </p>
             <div className="grid grid-cols-3 gap-2">
               {detail.stats.map((v, i) => (
@@ -308,15 +400,32 @@ function App() {
             <p>
               {t("Habilidades posibles", "Possible abilities")}
               <br />
-              <em>{detail.ability[lang]}</em>
+              <em>{detail.ability}</em>
             </p>
+            {detail.hidden && (
+              <p>
+                {t("Habilidad oculta", "Hidden ability")}
+                <br />
+                <em>{detail.hidden}</em>
+              </p>
+            )}
             <p>
               {t("Debilidades por tipo", "Type weaknesses")}
               <br />
-              <em>{detail.weak[lang]}</em>
+              <em>{detail.weak}</em>
             </p>
             <p>
-              {t("Evolución", "Evolution")}
+              {t("Resistencias", "Resistances")}
+              <br />
+              <em>{detail.resist}</em>
+            </p>
+            <p>
+              {t("Inmunidades", "Immunities")}
+              <br />
+              <em>{detail.immune}</em>
+            </p>
+            <p>
+              {t("Familia evolutiva", "Evolution family")}
               <br />
               <em>{detail.line}</em>
             </p>

@@ -1,3 +1,5 @@
+import national from "./national.json" with { type: "json" };
+import rules from "./rules.json" with { type: "json" };
 export const games = [
   "FireRed",
   "LeafGreen",
@@ -7,6 +9,7 @@ export const games = [
   "Platinum",
   "HeartGold",
   "SoulSilver",
+  "National",
 ];
 export const types = {
   Grass: ["Planta", "#318947"],
@@ -19,123 +22,15 @@ export const types = {
   Normal: ["Normal", "#636b81"],
   Dark: ["Siniestro", "#4d485e"],
   Psychic: ["Psíquico", "#bd4176"],
+  Fighting: ["Lucha", "#ac4149"],
+  Rock: ["Roca", "#877236"],
+  Ground: ["Tierra", "#a46036"],
+  Bug: ["Bicho", "#647c19"],
+  Steel: ["Acero", "#566886"],
+  Ice: ["Hielo", "#257e95"],
+  Dragon: ["Dragón", "#554bc5"],
+  Fairy: ["Hada", "#b34487"],
 };
-export type Species = {
-  id: number;
-  name: string;
-  types: (keyof typeof types)[];
-  stats: number[];
-  size: string;
-  ability: string[];
-  line: string;
-  weak: string[];
-  sprite: number;
-};
-export const dex: Species[] = [
-  {
-    id: 3,
-    name: "Venusaur",
-    types: ["Grass", "Poison"],
-    stats: [80, 82, 83, 100, 100, 80],
-    size: "2 m · 100 kg",
-    ability: ["Espesura", "Overgrow"],
-    line: "Bulbasaur → Ivysaur → Venusaur",
-    weak: [
-      "Fuego · Hielo · Volador · Psíquico",
-      "Fire · Ice · Flying · Psychic",
-    ],
-    sprite: 0,
-  },
-  {
-    id: 6,
-    name: "Charizard",
-    types: ["Fire", "Flying"],
-    stats: [78, 84, 78, 109, 85, 100],
-    size: "1.7 m · 90.5 kg",
-    ability: ["Mar llamas", "Blaze"],
-    line: "Charmander → Charmeleon → Charizard",
-    weak: ["Roca ×4 · Agua · Eléctrico", "Rock ×4 · Water · Electric"],
-    sprite: 1,
-  },
-  {
-    id: 9,
-    name: "Blastoise",
-    types: ["Water"],
-    stats: [79, 83, 100, 85, 105, 78],
-    size: "1.6 m · 85.5 kg",
-    ability: ["Torrente", "Torrent"],
-    line: "Squirtle → Wartortle → Blastoise",
-    weak: ["Planta · Eléctrico", "Grass · Electric"],
-    sprite: 2,
-  },
-  {
-    id: 25,
-    name: "Pikachu",
-    types: ["Electric"],
-    stats: [35, 55, 30, 50, 40, 90],
-    size: "0.4 m · 6 kg",
-    ability: ["Electricidad estática", "Static"],
-    line: "Pichu → Pikachu → Raichu",
-    weak: ["Tierra", "Ground"],
-    sprite: 3,
-  },
-  {
-    id: 94,
-    name: "Gengar",
-    types: ["Ghost", "Poison"],
-    stats: [60, 65, 60, 130, 75, 110],
-    size: "1.5 m · 40.5 kg",
-    ability: ["Levitación", "Levitate"],
-    line: "Gastly → Haunter → Gengar",
-    weak: [
-      "Tierra · Psíquico · Fantasma · Siniestro",
-      "Ground · Psychic · Ghost · Dark",
-    ],
-    sprite: 4,
-  },
-  {
-    id: 143,
-    name: "Snorlax",
-    types: ["Normal"],
-    stats: [160, 110, 65, 65, 110, 30],
-    size: "2.1 m · 460 kg",
-    ability: ["Inmunidad / Sebo", "Immunity / Thick Fat"],
-    line: "Munchlax → Snorlax",
-    weak: ["Lucha", "Fighting"],
-    sprite: 5,
-  },
-  {
-    id: 196,
-    name: "Espeon",
-    types: ["Psychic"],
-    stats: [65, 65, 60, 130, 95, 110],
-    size: "0.9 m · 26.5 kg",
-    ability: ["Sincronía", "Synchronize"],
-    line: "Eevee → Espeon",
-    weak: ["Bicho · Fantasma · Siniestro", "Bug · Ghost · Dark"],
-    sprite: 6,
-  },
-  {
-    id: 197,
-    name: "Umbreon",
-    types: ["Dark"],
-    stats: [95, 65, 110, 60, 130, 65],
-    size: "1 m · 27 kg",
-    ability: ["Sincronía", "Synchronize"],
-    line: "Eevee → Umbreon",
-    weak: ["Lucha · Bicho", "Fighting · Bug"],
-    sprite: 7,
-  },
-];
-export function forGame(s: Species, game: number) {
-  const stats = s.stats;
-  return {
-    ...s,
-    stats,
-    total: stats.reduce((a, b) => a + b, 0),
-    line: game < 5 && s.id === 143 ? "Snorlax" : s.line,
-  };
-}
 export const color = (n: number) =>
   n < 30
     ? "#ff6377"
@@ -149,7 +44,172 @@ export const color = (n: number) =>
             ? "#48d98c"
             : "#44e1d1";
 export const code = (id: number) => "#" + String(id).padStart(3, "0");
-export const findSpecies = (q: string) =>
-  dex.filter((s) =>
-    (code(s.id) + " " + s.name.toLowerCase()).includes(q.trim().toLowerCase()),
-  );
+const order = [
+  "Normal",
+  "Fighting",
+  "Flying",
+  "Poison",
+  "Ground",
+  "Rock",
+  "Bug",
+  "Ghost",
+  "Steel",
+  "Fire",
+  "Water",
+  "Grass",
+  "Electric",
+  "Psychic",
+  "Ice",
+  "Dragon",
+  "Dark",
+  "Fairy",
+] as const;
+const element = (n: number) => order[n - 1];
+const spanish: Record<number, string> = rules.es;
+const past: Record<number, number[][]> = rules.past;
+const abilities: Record<number, string[]> = rules.abilities;
+const mascots: Record<number, number> = {
+  3: 0,
+  6: 1,
+  9: 2,
+  25: 3,
+  94: 4,
+  143: 5,
+  196: 6,
+  197: 7,
+};
+const regions = [
+  "",
+  "Kanto",
+  "Johto",
+  "Hoenn",
+  "Sinnoh",
+  "Unova",
+  "Kalos",
+  "Alola",
+  "Galar",
+  "Paldea",
+];
+const normalize = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/♀/g, "f")
+    .replace(/♂/g, "m")
+    .replace(/[^a-z0-9]/g, "");
+type Row = [
+  string,
+  number,
+  number,
+  number,
+  number,
+  number[],
+  number[],
+  number[],
+];
+export const dex = (national as Row[]).map(
+  ([name, gen, parent, height, weight, stats, typeIds, slots], index) => {
+    const id = index + 1;
+    const es = spanish[id] || name;
+    const region =
+      id === 808 || id === 809
+        ? "—"
+        : id >= 899 && id <= 905
+          ? "Hisui"
+          : regions[gen];
+    return {
+      id,
+      name,
+      es,
+      region,
+      gen,
+      parent,
+      stats,
+      typeIds,
+      slots,
+      size: height / 10 + " m · " + weight / 10 + " kg",
+      sprite: mascots[id] ?? [0, 1, 2, 3, 4, 5, 6, 7][typeIds[0] % 8],
+      key: normalize(name) + " " + normalize(es),
+    };
+  },
+);
+type Species = (typeof dex)[number];
+export const localized = (s: Species, lang: number) => (lang ? s.name : s.es);
+export const generation = (game: number) => (game < 5 ? 3 : game < 8 ? 4 : 9);
+const children = new Map<number, Species[]>();
+for (const s of dex)
+  if (s.parent) children.set(s.parent, [...(children.get(s.parent) || []), s]);
+function evolution(s: Species, g: number, lang: number) {
+  let root = s;
+  while (root.parent && dex[root.parent - 1].gen <= g)
+    root = dex[root.parent - 1];
+  function branch(a: Species): string {
+    const next = (children.get(a.id) || [])
+      .filter((b) => b.gen <= g)
+      .map(branch);
+    return (
+      localized(a, lang) +
+      (next.length
+        ? " → " + (next.length === 1 ? next[0] : "(" + next.join(" / ") + ")")
+        : "")
+    );
+  }
+  return branch(root);
+}
+export function forGame(s: Species, game: number, lang = 0) {
+  const fallback = s.gen > generation(game);
+  const g = fallback ? 9 : generation(game);
+  const stats = [...s.stats],
+    slots = [...s.slots];
+  let ids = s.typeIds;
+  // Revert changes from newest to oldest, including each record's final generation.
+  for (const [until, field, index, value] of past[s.id] || []) {
+    if (until < g) continue;
+    if (field === 2) ids = value ? [index, value] : [index];
+    else (field === 0 ? stats : slots)[index] = value;
+  }
+  const effects = order.slice(0, g < 6 ? 17 : 18).map((type, i) => {
+    let factor = 1;
+    for (const id of ids) {
+      const old = rules.oldChart.find(
+        ([a, d, , end]) => a === i + 1 && d === id && end >= g,
+      );
+      factor *= (old ? old[2] : rules.chart[i + 1][id]) / 100;
+    }
+    return { type, factor };
+  });
+  const describe = (values: number[]) =>
+    effects
+      .filter((e) => values.includes(e.factor))
+      .map((e) => (lang ? e.type : types[e.type][0]) + " ×" + e.factor)
+      .join(" · ") || "—";
+  return {
+    ...s,
+    name: localized(s, lang),
+    region: !lang && s.region === "Unova" ? "Teselia" : s.region,
+    stats,
+    types: ids.map(element),
+    fallback,
+    g,
+    total: stats.reduce((a, b) => a + b, 0),
+    ability:
+      slots
+        .slice(0, 2)
+        .filter(Boolean)
+        .map((n) => abilities[n][lang])
+        .join(" / ") || "—",
+    hidden: g >= 5 && slots[2] ? abilities[slots[2]][lang] : "",
+    weak: describe([2, 4]),
+    resist: describe([0.25, 0.5]),
+    immune: describe([0]),
+    line: evolution(s, g, lang),
+  };
+}
+export function findSpecies(q: string) {
+  const raw = q.trim().replace(/^#/, "");
+  if (!raw) return dex;
+  if (/^\d+$/.test(raw))
+    return dex[Number(raw) - 1] ? [dex[Number(raw) - 1]] : [];
+  const key = normalize(raw);
+  return key ? dex.filter((s) => s.key.includes(key)) : [];
+}
