@@ -6,17 +6,21 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types --test test.mjs"
+    "test": "node --experimental-strip-types --test test.mjs",
+    "android:prepare": "node prepare-android.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/cli": "7.6.11",
+    "@capacitor/core": "7.6.11",
     "@fontsource/pixelify-sans": "5.2.5",
+    "@tailwindcss/vite": "4.1.18",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "@tailwindcss/vite": "4.1.18",
     "tailwindcss": "4.1.18",
-    "vite": "7.3.1",
     "typescript": "5.9.3",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3"
+    "vite": "7.3.1"
   }
 }
