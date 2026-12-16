@@ -74,3 +74,31 @@ test("bundled offline animation frames for each species", () => {
     dex.map((s) => s.id),
   );
 });
+import { matcher, advance, empty } from "./src/match.ts";
+const read = matcher(dex);
+test("OCR recognizes names, rejects ambiguity and menu lines", () => {
+  for (const [text, id] of [
+    ["CHARlZARD", 6],
+    ["PlKACHU Lv.25", 25],
+    ["GARCH0MP", 445],
+    ["Código Cero", 772],
+    ["Mr. Mime", 122],
+    ["Nidoran♀", 29],
+    ["Nidoran", 0],
+    ["Pikachu\nEevee", 0],
+    ["Mochila", 0],
+    ["", 0],
+    ["CHARIZRD", 6],
+  ])
+    assert.equal(read(text), id, text);
+  for (const s of dex)
+    for (const key of [s.es, s.name]) assert.equal(read(key), s.id, key);
+});
+test("OCR requires repeated evidence and clears stale or changed results", () => {
+  const first = advance(empty(), 25);
+  assert.equal(first.id, 0);
+  const stable = advance(first, 25);
+  assert.equal(stable.id, 25);
+  assert.equal(advance(stable, 0).id, 0);
+  assert.equal(advance(stable, 6).id, 0);
+});

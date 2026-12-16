@@ -1,4 +1,5 @@
 {
+  "loggingBehavior": "none",
   "appId": "io.github.lealk0.pokehelper.demo",
   "appName": "PokeHelper",
   "webDir": "dist",

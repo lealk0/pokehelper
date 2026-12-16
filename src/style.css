@@ -376,3 +376,48 @@ dialog .artSprite {
   padding-block: 0.8em;
   line-height: 1.4;
 }
+.scanner {
+  font-size: 0.93em;
+}
+.scanner p {
+  margin: 0.6em 0;
+}
+.scanner select,
+.scanner .primary {
+  background: #193453;
+  padding: 0.6em;
+  width: 100%;
+}
+.scanner .primary:disabled {
+  opacity: 0.5;
+}
+.scanner .halt,
+.scanner button[aria-pressed]:nth-child(2) {
+  color: #ff8285;
+}
+.shot {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  margin: 0.6em 0;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+.shot i {
+  position: absolute;
+  border: 2px solid;
+  pointer-events: none;
+}
+.cards .pending {
+  grid-template-rows: 7% 68% 25%;
+  color: #b3c1d9;
+}
+button.demo {
+  padding: 0.7rem 0;
+}
+dialog:has(.scanner) {
+  width: min(94vw, 32rem);
+}

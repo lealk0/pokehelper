@@ -33,7 +33,34 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 4")
-    .replace(/versionName "[^"]+"/, 'versionName "0.4.0"'),
+    .replace(/versionCode \d+/, "versionCode 5")
+    .replace(/versionName "[^"]+"/, 'versionName "0.5.0"'),
 );
+
+const pkg = base + "java/io/github/lealk0/pokehelper/demo/";
+for (const name of ["MainActivity", "BattleCapture", "CaptureService"])
+  writeFileSync(pkg + name + ".java", readFileSync("native/" + name + ".java"));
+let xml = readFileSync(manifest, "utf8");
+if (!xml.includes(".CaptureService")) {
+  xml = xml
+    .replace(
+      "<application",
+      `<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <application`,
+    )
+    .replace(
+      "</application>",
+      `<service android:name=".CaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" android:stopWithTask="true" />
+    </application>`,
+    );
+  writeFileSync(manifest, xml);
+}
+const build = readFileSync(gradle, "utf8");
+if (!build.includes("com.google.mlkit:text-recognition:"))
+  writeFileSync(
+    gradle,
+    build +
+      '\ndependencies { implementation "com.google.mlkit:text-recognition:16.0.1" }\n',
+  );
 cap("sync");

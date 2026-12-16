@@ -1,3 +1,4 @@
+import { android, Scanner, useScanner } from "./Scanner";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/pixelify-sans/latin-600.css";
@@ -23,13 +24,22 @@ function boot() {
     return initial;
   }
 }
-type Screen = "battle" | "dex" | "game" | "settings" | "switch" | "detail";
+type Screen =
+  "scan" | "battle" | "dex" | "game" | "settings" | "switch" | "detail";
 function App() {
   const art = useArt();
+  const scan = useScanner();
   const [opts, set] = useState<typeof initial>(boot);
-  const { lang, game, ids, anim } = opts;
-  const t = (es: string, en: string) => (lang ? en : es);
+  const { lang, game, anim } = opts;
   const [screen, show] = useState<Screen>("battle");
+  const live = scan.mode === "live";
+  const ids = live
+    ? scan.readings.map((s, i) => s.id || opts.ids[i])
+    : opts.ids;
+  useEffect(() => {
+    if (scan.mode === "preview" && screen !== "scan") scan.stop();
+  }, [screen, scan.mode]);
+  const t = (es: string, en: string) => (lang ? en : es);
   const [side, choose] = useState(0);
   const [gen, filterGen] = useState(0);
   const [type, filterType] = useState("");
@@ -64,6 +74,7 @@ function App() {
     t("Velocidad", "Speed"),
   ];
   const titles = {
+    scan: t("Detector", "Scanner"),
     battle: t("Combate", "Battle"),
     dex: "Pokédex",
     game: t("Juegos", "Games"),
@@ -79,6 +90,7 @@ function App() {
     show("detail");
   }
   function change(i: number, id: number) {
+    if (live) scan.stop();
     set({ ...opts, ids: ids.map((v, j) => (j === i ? id : v)) });
     home();
   }
@@ -138,7 +150,13 @@ function App() {
         <button className="profile ml-auto" onClick={() => show("game")}>
           {profile(game)} ▾
         </button>
-        <span className="demo">DEMO</span>
+        {android ? (
+          <button className="demo" onClick={() => show("scan")}>
+            {live ? "● OCR" : t("Leer", "Scan")}
+          </button>
+        ) : (
+          <span className="demo">DEMO</span>
+        )}
         <button
           className="gear"
           aria-label={titles.settings}
@@ -154,6 +172,22 @@ function App() {
       </header>
       <section className="cards grid grid-cols-2">
         {ids.map((id, i) => {
+          if (live && !scan.readings[i].id)
+            return (
+              <button
+                className="card pending"
+                key={i}
+                onClick={() => show("scan")}
+              >
+                <h2>{role[i]}</h2>
+                <span>
+                  {scan.stale
+                    ? t("Sin señal", "No signal")
+                    : t("Buscando…", "Scanning…")}
+                </span>
+                <span>{t("Calibrar", "Calibrate")} ›</span>
+              </button>
+            );
           const s = lookup(id);
           return (
             <button
@@ -237,6 +271,9 @@ function App() {
           <h3>{titles[screen]}</h3>
           <button onClick={back}>‹ {t("Volver", "Back")}</button>
         </div>
+        {screen === "scan" && android && (
+          <Scanner scan={scan} lang={lang} home={home} />
+        )}
         {screen === "settings" && (
           <>
             <div className="row">
@@ -261,13 +298,19 @@ function App() {
             </div>
             <ArtSettings art={art} lang={lang} />
             <p>
-              {t(
-                "1025 especies con gráficos locales, incluidos 37 retratos animados. Sin captura de pantalla ni reconocimiento automático.",
-                "1025 species with built-in artwork, including 37 animated portraits. No screen capture or automatic recognition.",
-              )}
+              {android
+                ? t(
+                    "Detector experimental. Pulsa Leer para calibrarlo durante un combate.",
+                    "Experimental scanner. Tap Scan during battle to calibrate.",
+                  )
+                : t(
+                    "1025 especies con gráficos locales, incluidos 37 retratos animados. Sin captura de pantalla ni reconocimiento automático.",
+                    "1025 species with built-in artwork, including 37 animated portraits. No screen capture or automatic recognition.",
+                  )}
             </p>
             <button
               onClick={() => {
+                if (live) scan.stop();
                 set(initial);
                 home();
               }}

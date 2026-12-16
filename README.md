@@ -1,4 +1,4 @@
-# PokeHelper · 0.4.0
+# PokeHelper · 0.5.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -10,9 +10,19 @@ Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directa
 
 1. Abre este README en el navegador de la consola y pulsa **Descargar APK para Android**. El archivo se llama `PokeHelper-demo.apk`.
 2. Ábrelo desde Descargas. Si Android pide autorización, permite temporalmente la instalación desde esa aplicación, vuelve y pulsa **Instalar**. Puedes retirar el permiso después en Ajustes → Aplicaciones → Acceso especial → Instalar aplicaciones desconocidas.
-3. Abre PokeHelper desde el lanzador de la pantalla inferior. Prueba **Cambiar → Rival** para seleccionar otra especie. La demo se controla manualmente y no lee la pantalla superior.
+3. Abre PokeHelper desde el lanzador de la pantalla inferior. Prueba **Cambiar → Rival** para seleccionar otra especie. El APK incluye un detector experimental. La versión web sigue siendo manual.
 
 Es una compilación de prueba con firma temporal. Si una futura actualización muestra un conflicto de firma, desinstalar la demo anterior borra las preferencias locales. No hace falta root. Usa el APK de este repositorio y mantén Play Protect activo.
+
+## Detector experimental en Android 10 o posterior
+
+1. Abre un combate individual en la pantalla principal y mantén PokeHelper visible abajo. Pulsa **Leer → Iniciar captura** y acepta el permiso de Android. Si puedes elegir, comparte el juego.
+2. Verifica que la vista previa muestre el combate. Si aparece otra pantalla, detén la captura. Si la vista está negra, comprueba si el juego permite grabar pantalla. No hay selección forzada de pantallas secundarias.
+3. Selecciona Pokémon Añil, una disposición existente o Nuevo perfil. Toca **Tu Pokémon** y dibuja el rectángulo azul alrededor del nombre. Repite con **Rival** y el rojo. Excluye nivel y barras. Las posiciones iniciales son orientativas.
+4. Pulsa **Leer nombres**. Una especie se muestra tras dos lecturas coincidentes. Pulsa **● OCR** para consultar el texto leído, recalibrar o detener. El perfil de pantalla no cambia el perfil de datos. Guarda cada disposición con un nombre diferente.
+5. La captura termina cuando PokeHelper deja de estar visible o cuando eliges una especie manualmente. Los recuadros se guardan en el dispositivo. Las capturas y el texto leído son temporales. No muestres mensajes privados durante la captura.
+
+No se reconocen sprites ni apodos personalizados, especies inventadas o estadísticas de randomizers. No hay detección específica del menú de combate. Detén la lectura al salir del combate. Los juegos que usan fuentes estilizadas o que no muestran los dos nombres pueden fallar. La compatibilidad y el rendimiento en la AYN Thor aún no se han medido.
 
 ## Pokédex Nacional
 
@@ -51,7 +61,7 @@ Con JDK 21 y Android SDK 35, después de compilar la web, ejecuta `npm run andro
 
 ## Alcance
 
-React + TypeScript + Tailwind. La Pokédex Nacional contiene las 1025 especies de las generaciones I a IX, una forma predeterminada por especie. Las barras usan una escala común de 255. Las debilidades se basan solo en los tipos. Los perfiles son selectores de datos de prueba, sin verificación de compatibilidad. Los paquetes locales están en public/art. Las preferencias y el par de especies se guardan en localStorage. Sin servicios externos en ejecución. El APK incluye la interfaz y los datos locales para uso sin conexión. Sin captura, OCR ni pruebas en consola física. En una integración futura, el proveedor nativo deberá entregar identificadores de especie validados independientemente para cada lado.
+React + TypeScript + Tailwind. La Pokédex Nacional contiene las 1025 especies de las generaciones I a IX, una forma predeterminada por especie. Las barras usan una escala común de 255. Las debilidades se basan solo en los tipos. Los perfiles son selectores de datos de prueba, sin verificación de compatibilidad. Los paquetes locales están en public/art. Las preferencias y el par de especies se guardan en localStorage. Sin servicios externos en ejecución. El APK incluye la interfaz y los datos locales para uso sin conexión. La captura depende de MediaProjection y el reconocimiento latino incluido de ML Kit. Requiere verificación con hardware real.
 
 ## Créditos
 
