@@ -14,6 +14,8 @@ import {
 import { dex, localized, findSpecies } from "./data";
 import { matcher, advance, empty } from "./match";
 
+import { TeamPanel, readTeams, emptyTeam } from "./TeamPanel";
+import { nicknameID, importParty, type Team } from "./team";
 type Status = {
   active: boolean;
   error: string;
@@ -30,6 +32,7 @@ type Status = {
   right?: string;
 };
 const bridge = registerPlugin<{
+  readTeam(opts: { crops: string[] }): Promise<{ names: string[] }>;
   start(): Promise<void>;
   stop(): Promise<void>;
   preview(): Promise<void>;
@@ -54,7 +57,7 @@ const defaults = [
   [0.54, 0.03, 0.92, 0.47],
 ];
 const builtin = ["Pokémon Añil", "GB / GBC", "GBA", "DS"];
-const methods: Method[] = ["names", "nuzlocke", "hybrid", "sprites"];
+const methods: Method[] = ["names", "party", "nuzlocke", "hybrid", "sprites"];
 function layout(saved: Profiles, name: string) {
   const old = saved[name];
   return defaults.map((v, i) => old?.[i] || v);
@@ -80,11 +83,24 @@ function current() {
   }
 }
 export function useScanner() {
+  const [teams, store] = useState(readTeams);
   const [saved, save] = useState(profiles);
   const [name, rename] = useState(current);
   const [boxes, mark] = useState(() => layout(saved, name));
   const [library, write] = useState(getLibrary);
   const key = name.trim();
+  const team = React.useMemo(() => teams[key] || emptyTeam(), [key, teams]);
+  function saveTeam(value: Team) {
+    if (!key || key in Object.prototype) return false;
+    const next = { ...teams, [key]: value };
+    try {
+      localStorage.setItem("ph.teams", JSON.stringify(next));
+      store(next);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const samples = library[key]?.samples || none;
   const [exclusions, exclude] = useState<Box[][]>(
     () => library[key]?.exclusions ?? [[], []],
@@ -221,7 +237,12 @@ export function useScanner() {
             if (revision <= last.current[i]) return null;
             last.current[i] = revision;
             expired.current[i] = false;
-            const ocr = textual(method, i) ? match(text[i]) : 0;
+            const useAlias = method === "party" && i === 0;
+            const ocr = useAlias
+              ? nicknameID(team.members, text[i])
+              : textual(method, i)
+                ? match(text[i])
+                : 0;
             const image = visual(method, i)
               ? detect(unpackRGB((i ? s.right : s.left) || "", masks[i]), i)
               : 0;
@@ -261,9 +282,11 @@ export function useScanner() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [mode, method, detect, masks]);
+  }, [mode, method, detect, masks, team]);
   return {
     mode,
+    team,
+    saveTeam,
     method,
     chooseMethod,
     exclusions,
@@ -301,6 +324,25 @@ export function Scanner({
 }) {
   const t = (a: string, b: string) => (lang ? b : a);
 
+  const inputFile = useRef<HTMLInputElement>(null);
+  const [importNote, note] = useState("");
+  async function importFile(file: File) {
+    try {
+      if (file.size > 32000) throw Error();
+      const members = importParty(await file.text());
+      const known = [
+        ...s.team.known.filter((v) => !members.some((m) => m.icon === v.icon)),
+        ...members.filter((m) => m.icon).map(({ id, icon }) => ({ id, icon })),
+      ].slice(-300);
+      if (!s.saveTeam({ ...s.team, members, known })) throw Error();
+      s.chooseMethod("party");
+      note(t("Equipo importado", "Party imported") + " · " + members.length);
+    } catch {
+      note(t("No se pudo importar el equipo.", "Could not import party."));
+    }
+  }
+  const [party, setParty] = useState(false);
+  const [returning, returnToBattle] = useState(false);
   const [area, selectArea] = useState(2);
   const [drawing, draw] = useState(false);
   const [draft, outline] = useState<Box | null>(null);
@@ -309,7 +351,8 @@ export function Scanner({
   const img = useRef<HTMLImageElement>(null);
   const options = [
     t("Nombres", "Names"),
-    "Nuzlocke",
+    t("Nuzlocke · Equipo", "Nuzlocke · Party"),
+    t("Espalda + OCR", "Back sprite + OCR"),
     t("Mixto", "Hybrid"),
     "Sprites",
   ];
@@ -428,19 +471,55 @@ export function Scanner({
           )}
           <p>
             {t(
-              "Abre un combate arriba. Autoriza la captura del juego o de la pantalla principal. Comprueba la vista previa antes de activar la lectura.",
-              "Open a battle above. Share the game or primary screen. Verify the preview before reading.",
+              "Para Nuzlocke abre el menú del equipo arriba. Para otros modos abre un combate. Autoriza la captura del juego o de la pantalla principal. Comprueba la vista previa antes de activar la lectura.",
+              "For Nuzlocke open the party menu above. Otherwise open a battle. Share the game or primary screen. Verify the preview before reading.",
             )}
           </p>
           <p>
             {t(
-              "La captura se procesa en memoria. Se guardan las zonas y los patrones visuales que enseñes. Evita mostrar información privada.",
-              "Frames stay in memory. Regions and visual patterns you teach are saved. Avoid showing private information.",
+              "La captura se procesa en memoria. Se guardan localmente las zonas, los patrones y los apodos confirmados. Evita mostrar información privada.",
+              "Frames stay in memory. Regions, visual patterns and confirmed nicknames are stored locally. Avoid showing private information.",
             )}
           </p>
           <button className="primary" onClick={s.start}>
             {t("Iniciar captura", "Start capture")}
           </button>
+          <button
+            onClick={() => {
+              s.chooseMethod("party");
+              setParty(true);
+              s.start();
+            }}
+          >
+            {t("Nuzlocke · Leer equipo", "Nuzlocke · Read party")}
+          </button>
+          <details className="party">
+            <summary>
+              {t("Importar equipo privado", "Import private party")}
+            </summary>
+            <p>
+              {s.name} ·{" "}
+              {t(
+                "El JSON sustituirá el equipo de este perfil en el dispositivo.",
+                "JSON replaces this profile’s local party.",
+              )}
+            </p>
+            <input
+              hidden
+              type="file"
+              ref={inputFile}
+              accept=".json,application/json,text/plain"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void importFile(f);
+              }}
+            />
+            <button onClick={() => inputFile.current?.click()}>
+              {t("Elegir JSON", "Select JSON")}
+            </button>
+            <div role="status">{importNote}</div>
+          </details>
         </>
       )}
       {s.mode === "asking" &&
@@ -470,6 +549,8 @@ export function Scanner({
                 onChange={(e) => {
                   const v = e.target.value;
                   s.chooseProfile(v);
+                  if (party) s.chooseMethod("party");
+                  returnToBattle(false);
                   draw(false);
                   selectArea(0);
                   search("");
@@ -496,6 +577,8 @@ export function Scanner({
                 aria-label={t("Detección", "Detection")}
                 value={s.method}
                 onChange={(e) => {
+                  setParty(e.target.value === "party");
+                  returnToBattle(false);
                   s.chooseMethod(e.target.value as Method);
                   draw(false);
                   selectArea(e.target.value === "nuzlocke" ? 2 : 0);
@@ -509,242 +592,324 @@ export function Scanner({
                   </option>
                 ))}
               </select>
-              <p>
-                {s.method === "nuzlocke"
-                  ? t(
-                      "Tu sprite y el nombre rival.",
-                      "Your sprite and opponent’s name.",
-                    )
-                  : s.method === "hybrid"
-                    ? t(
-                        "Prioridad a tu sprite y al nombre rival. Usa el otro método si falla.",
-                        "Your sprite and rival’s name first. Other method as fallback.",
-                      )
-                    : null}
-                {target < 2
-                  ? t(
-                      " Marca solo el nombre, sin nivel ni PS.",
-                      " Frame only the name, excluding level and HP.",
-                    )
-                  : t(
-                      " Rodea el sprite con un pequeño margen, sin texto. Enseña cada especie una vez.",
-                      " Frame the sprite with a small margin, excluding text. Teach each species once.",
-                    )}
-              </p>
-              <div className="zones">
-                {slots.map((i) => (
-                  <button
-                    key={i}
-                    data-zone={i}
-                    aria-pressed={target === i}
-                    onClick={() => {
-                      selectArea(i);
-                      draw(false);
-                      search("");
-                      report("");
-                    }}
-                  >
-                    {i % 2 ? t("Rival", "Rival") : t("Tú", "You")} ·{" "}
-                    {i < 2 ? t("Nombre", "Name") : "Sprite"}
-                  </button>
-                ))}
-              </div>
-              {target >= 2 && (
-                <div className="mask-tools">
-                  <button
-                    disabled={ignored.length >= 4}
-                    aria-pressed={drawing}
-                    onClick={() => {
-                      draw(!drawing);
-                      report("");
-                    }}
-                  >
-                    {drawing
-                      ? t("Cancelar", "Cancel")
-                      : t("Ignorar zona", "Ignore area")}
-                  </button>
-                  {ignored.length > 0 && (
-                    <button
-                      onClick={() => {
-                        setIgnored(ignored.slice(0, -1));
-                        draw(false);
-                      }}
-                    >
-                      {t("Deshacer", "Undo")} ({ignored.length})
-                    </button>
-                  )}
-                  {drawing && (
-                    <small>
-                      {t(
-                        "Dibuja sobre lo que tapa al Pokémon.",
-                        "Drag across the obstruction.",
-                      )}
-                    </small>
-                  )}
-                </div>
-              )}
-              <div
-                className="shot"
-                onPointerDown={(e) => {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  origin.current = point(e);
-                }}
-                onPointerMove={(e) => move(e)}
-                onPointerUp={(e) => {
-                  move(e, true);
-                  outline(null);
-                  origin.current = null;
-                }}
-                onPointerCancel={() => {
-                  origin.current = null;
-                  outline(null);
-                }}
-              >
-                <img
-                  ref={img}
-                  draggable={false}
-                  src={s.img}
-                  alt={t("Pantalla capturada", "Screen preview")}
+              {s.method === "party" && party ? (
+                <TeamPanel
+                  key={s.name}
+                  image={s.img}
+                  team={s.team}
+                  lang={lang}
+                  refresh={s.refresh}
+                  close={() => setParty(false)}
+                  read={async (crops) =>
+                    (await bridge.readTeam({ crops })).names
+                  }
+                  commit={(v) => {
+                    if (!s.saveTeam(v)) return false;
+                    setParty(false);
+                    returnToBattle(true);
+                    selectArea(0);
+                    return true;
+                  }}
                 />
-                {s.boxes.map(
-                  ([l, y, r, b], i) =>
-                    slots.includes(i) && (
-                      <i
-                        key={i}
-                        style={{
-                          left: l * 100 + "%",
-                          top: y * 100 + "%",
-                          width: (r - l) * 100 + "%",
-                          height: (b - y) * 100 + "%",
-                          opacity: target === i ? 1 : 0.44,
-                          borderStyle: target === i ? "solid" : "dashed",
-                          borderColor: i % 2 ? "#ff7070" : "#53e5ff",
-                        }}
-                      />
-                    ),
-                )}
-                {target >= 2 &&
-                  [...ignored, ...(draft ? [draft] : [])].map(
-                    ([x, y, r, b], i) => (
-                      <i
-                        className="excluded"
-                        key={"mask" + i}
-                        style={{
-                          left: x * 100 + "%",
-                          top: y * 100 + "%",
-                          width: (r - x) * 100 + "%",
-                          height: (b - y) * 100 + "%",
-                        }}
-                      />
-                    ),
-                  )}
-              </div>
-              {target >= 2 && (
-                <div className="teach">
-                  <input
-                    type="search"
-                    value={query}
-                    maxLength={40}
-                    onChange={(e) => {
-                      search(e.target.value);
-                      report("");
-                    }}
-                    placeholder={t(
-                      "Enseñar · nombre real o número",
-                      "Teach · species or number",
-                    )}
-                  />
-                  {query.trim() &&
-                    findSpecies(query)
-                      .slice(0, 6)
-                      .map((species) => (
-                        <button
-                          className="row"
-                          key={species.id}
-                          disabled={
-                            !s.name.trim() || s.name.trim() in Object.prototype
-                          }
-                          onClick={() => teach(species.id)}
-                        >
-                          + {localized(species, lang)} #{species.id}
-                        </button>
-                      ))}
-                  {query.trim() &&
-                    !findSpecies(query).length &&
-                    t("Sin resultados", "No results")}
-                  <div role="status">{notice}</div>
-                  {ignored.length > 0 &&
-                    s.samples.some(
-                      (v) => v.side === target - 2 && v.key.length < 1200,
-                    ) && (
+              ) : (
+                <>
+                  {s.method === "party" && (
+                    <div className="party">
                       <p>
-                        {t(
-                          "Vuelve a enseñar las referencias de la versión 0.6 para usar las zonas ignoradas.",
-                          "Teach 0.6 references again to use ignored areas.",
-                        )}
+                        {t("Equipo guardado", "Saved party")} ·{" "}
+                        {s.team.members.length}/6
                       </p>
-                    )}
-                  <details>
-                    <summary>
-                      {t("Referencias", "References")} ·{" "}
-                      {s.samples.filter((v) => v.side === target - 2).length}
-                    </summary>
-                    {s.samples.map(
-                      (v, i) =>
-                        v.side === target - 2 && (
+                      {s.team.members.map((m) => (
+                        <small key={m.nickname}>
+                          {m.nickname} → {localized(dex[m.id - 1], lang)}
+                          <br />
+                        </small>
+                      ))}
+                      <button onClick={() => setParty(true)}>
+                        {t("Escanear o editar equipo", "Scan or edit party")}
+                      </button>
+                      {returning && (
+                        <>
+                          <p>
+                            {t(
+                              "Ahora abre un combate arriba y actualiza la vista.",
+                              "Open a battle above and refresh the preview.",
+                            )}
+                          </p>
                           <button
-                            className="row"
-                            key={i}
+                            className="primary"
                             onClick={() => {
-                              s.persist(s.samples.filter((_, j) => i !== j));
+                              returnToBattle(false);
+                              s.refresh();
+                            }}
+                          >
+                            {t("Ya estoy en combate", "Battle ready")}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {!(
+                    s.method === "party" &&
+                    (returning || !s.team.members.length)
+                  ) && (
+                    <>
+                      <p>
+                        {s.method === "party"
+                          ? t(
+                              "Marca tu apodo y el nombre rival. ",
+                              "Mark your nickname and the opponent name. ",
+                            )
+                          : s.method === "nuzlocke"
+                            ? t(
+                                "Tu sprite y el nombre rival.",
+                                "Your sprite and opponent’s name.",
+                              )
+                            : s.method === "hybrid"
+                              ? t(
+                                  "Prioridad a tu sprite y al nombre rival. Usa el otro método si falla.",
+                                  "Your sprite and rival’s name first. Other method as fallback.",
+                                )
+                              : null}
+                        {target < 2
+                          ? t(
+                              " Marca solo el nombre, sin nivel ni PS.",
+                              " Frame only the name, excluding level and HP.",
+                            )
+                          : t(
+                              " Rodea el sprite con un pequeño margen, sin texto. Enseña cada especie una vez.",
+                              " Frame the sprite with a small margin, excluding text. Teach each species once.",
+                            )}
+                      </p>
+                      <div className="zones">
+                        {slots.map((i) => (
+                          <button
+                            key={i}
+                            data-zone={i}
+                            aria-pressed={target === i}
+                            onClick={() => {
+                              selectArea(i);
+                              draw(false);
+                              search("");
                               report("");
                             }}
                           >
-                            {localized(dex[v.id - 1], lang)} ·{" "}
-                            {t("Eliminar", "Remove")}
+                            {i % 2 ? t("Rival", "Rival") : t("Tú", "You")} ·{" "}
+                            {i < 2 ? t("Nombre", "Name") : "Sprite"}
                           </button>
-                        ),
-                    )}
-                  </details>
-                </div>
-              )}
-              {s.warning && (
-                <p role="alert">
-                  {t(
-                    "No se pudo guardar. Comprueba el espacio.",
-                    "Could not save. Check storage.",
+                        ))}
+                      </div>
+                      {target >= 2 && (
+                        <div className="mask-tools">
+                          <button
+                            disabled={ignored.length >= 4}
+                            aria-pressed={drawing}
+                            onClick={() => {
+                              draw(!drawing);
+                              report("");
+                            }}
+                          >
+                            {drawing
+                              ? t("Cancelar", "Cancel")
+                              : t("Ignorar zona", "Ignore area")}
+                          </button>
+                          {ignored.length > 0 && (
+                            <button
+                              onClick={() => {
+                                setIgnored(ignored.slice(0, -1));
+                                draw(false);
+                              }}
+                            >
+                              {t("Deshacer", "Undo")} ({ignored.length})
+                            </button>
+                          )}
+                          {drawing && (
+                            <small>
+                              {t(
+                                "Dibuja sobre lo que tapa al Pokémon.",
+                                "Drag across the obstruction.",
+                              )}
+                            </small>
+                          )}
+                        </div>
+                      )}
+                      <div
+                        className="shot"
+                        onPointerDown={(e) => {
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          origin.current = point(e);
+                        }}
+                        onPointerMove={(e) => move(e)}
+                        onPointerUp={(e) => {
+                          move(e, true);
+                          outline(null);
+                          origin.current = null;
+                        }}
+                        onPointerCancel={() => {
+                          origin.current = null;
+                          outline(null);
+                        }}
+                      >
+                        <img
+                          ref={img}
+                          draggable={false}
+                          src={s.img}
+                          alt={t("Pantalla capturada", "Screen preview")}
+                        />
+                        {s.boxes.map(
+                          ([l, y, r, b], i) =>
+                            slots.includes(i) && (
+                              <i
+                                key={i}
+                                style={{
+                                  left: l * 100 + "%",
+                                  top: y * 100 + "%",
+                                  width: (r - l) * 100 + "%",
+                                  height: (b - y) * 100 + "%",
+                                  opacity: target === i ? 1 : 0.44,
+                                  borderStyle:
+                                    target === i ? "solid" : "dashed",
+                                  borderColor: i % 2 ? "#ff7070" : "#53e5ff",
+                                }}
+                              />
+                            ),
+                        )}
+                        {target >= 2 &&
+                          [...ignored, ...(draft ? [draft] : [])].map(
+                            ([x, y, r, b], i) => (
+                              <i
+                                className="excluded"
+                                key={"mask" + i}
+                                style={{
+                                  left: x * 100 + "%",
+                                  top: y * 100 + "%",
+                                  width: (r - x) * 100 + "%",
+                                  height: (b - y) * 100 + "%",
+                                }}
+                              />
+                            ),
+                          )}
+                      </div>
+                      {target >= 2 && (
+                        <div className="teach">
+                          <input
+                            type="search"
+                            value={query}
+                            maxLength={40}
+                            onChange={(e) => {
+                              search(e.target.value);
+                              report("");
+                            }}
+                            placeholder={t(
+                              "Enseñar · nombre real o número",
+                              "Teach · species or number",
+                            )}
+                          />
+                          {query.trim() &&
+                            findSpecies(query)
+                              .slice(0, 6)
+                              .map((species) => (
+                                <button
+                                  className="row"
+                                  key={species.id}
+                                  disabled={
+                                    !s.name.trim() ||
+                                    s.name.trim() in Object.prototype
+                                  }
+                                  onClick={() => teach(species.id)}
+                                >
+                                  + {localized(species, lang)} #{species.id}
+                                </button>
+                              ))}
+                          {query.trim() &&
+                            !findSpecies(query).length &&
+                            t("Sin resultados", "No results")}
+                          <div role="status">{notice}</div>
+                          {ignored.length > 0 &&
+                            s.samples.some(
+                              (v) =>
+                                v.side === target - 2 && v.key.length < 1200,
+                            ) && (
+                              <p>
+                                {t(
+                                  "Vuelve a enseñar las referencias de la versión 0.6 para usar las zonas ignoradas.",
+                                  "Teach 0.6 references again to use ignored areas.",
+                                )}
+                              </p>
+                            )}
+                          <details>
+                            <summary>
+                              {t("Referencias", "References")} ·{" "}
+                              {
+                                s.samples.filter((v) => v.side === target - 2)
+                                  .length
+                              }
+                            </summary>
+                            {s.samples.map(
+                              (v, i) =>
+                                v.side === target - 2 && (
+                                  <button
+                                    className="row"
+                                    key={i}
+                                    onClick={() => {
+                                      s.persist(
+                                        s.samples.filter((_, j) => i !== j),
+                                      );
+                                      report("");
+                                    }}
+                                  >
+                                    {localized(dex[v.id - 1], lang)} ·{" "}
+                                    {t("Eliminar", "Remove")}
+                                  </button>
+                                ),
+                            )}
+                          </details>
+                        </div>
+                      )}
+                      {s.warning && (
+                        <p role="alert">
+                          {t(
+                            "No se pudo guardar. Comprueba el espacio.",
+                            "Could not save. Check storage.",
+                          )}
+                        </p>
+                      )}
+                      {slots.some(
+                        (i) =>
+                          i >= 2 && !s.samples.some((v) => v.side === i - 2),
+                      ) && (
+                        <p>
+                          {t(
+                            "Faltan referencias de sprite. Enseña una especie por lado visual.",
+                            "Missing sprite references. Teach a species for each visual side.",
+                          )}
+                        </p>
+                      )}
+                      <button
+                        className="primary"
+                        disabled={
+                          !s.name.trim() ||
+                          s.name.trim() in Object.prototype ||
+                          (s.method !== "hybrid" &&
+                            slots.some(
+                              (i) =>
+                                i >= 2 &&
+                                !s.samples.some((v) => v.side === i - 2),
+                            ))
+                        }
+                        onClick={async () => {
+                          await s.apply();
+                          home();
+                        }}
+                      >
+                        {s.method === "names"
+                          ? t("Leer nombres", "Read names")
+                          : t("Iniciar detección", "Start detection")}
+                      </button>
+                    </>
                   )}
-                </p>
+                </>
               )}
-              {slots.some(
-                (i) => i >= 2 && !s.samples.some((v) => v.side === i - 2),
-              ) && (
-                <p>
-                  {t(
-                    "Faltan referencias de sprite. Enseña una especie por lado visual.",
-                    "Missing sprite references. Teach a species for each visual side.",
-                  )}
-                </p>
-              )}
-              <button
-                className="primary"
-                disabled={
-                  !s.name.trim() ||
-                  s.name.trim() in Object.prototype ||
-                  (s.method !== "hybrid" &&
-                    slots.some(
-                      (i) => i >= 2 && !s.samples.some((v) => v.side === i - 2),
-                    ))
-                }
-                onClick={async () => {
-                  await s.apply();
-                  home();
-                }}
-              >
-                {s.method === "names"
-                  ? t("Leer nombres", "Read names")
-                  : t("Iniciar detección", "Start detection")}
-              </button>
             </>
           )}
         </>
@@ -772,12 +937,25 @@ export function Scanner({
       )}
       {(s.mode === "preview" || s.mode === "live") && (
         <div className="flex justify-between">
-          <button onClick={s.refresh}>
-            {s.mode === "live"
-              ? t("Calibrar / enseñar", "Calibrate / teach")
-              : t("Actualizar", "Refresh")}
-          </button>
-          <button className="halt" onClick={s.stop}>
+          {!(
+            s.mode === "preview" &&
+            s.method === "party" &&
+            (party || returning)
+          ) && (
+            <button onClick={s.refresh}>
+              {s.mode === "live"
+                ? t("Calibrar / enseñar", "Calibrate / teach")
+                : t("Actualizar", "Refresh")}
+            </button>
+          )}
+          <button
+            className="halt"
+            onClick={() => {
+              setParty(false);
+              returnToBattle(false);
+              s.stop();
+            }}
+          >
             {t("Detener", "Stop")}
           </button>
         </div>

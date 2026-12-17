@@ -34,6 +34,11 @@ public class BattleCapture extends Plugin {
         }
     }
 
+    @PluginMethod public void readTeam(PluginCall call){
+        JSArray crops=call.getArray("crops");
+        if(crops==null||crops.length()!=6){call.reject("team");return;}
+        new TeamReader(call,crops).read(0);
+    }
     @PluginMethod public void status(PluginCall call) {
         call.resolve(CaptureService.snapshot(call.getInt("pSeq",0),call.getInt("oSeq",0)));
     }

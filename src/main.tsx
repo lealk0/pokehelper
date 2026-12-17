@@ -171,9 +171,11 @@ function App() {
         {android ? (
           <button className="demo" onClick={() => show("scan")}>
             {live
-              ? scan.method === "names"
-                ? "● OCR"
-                : "● 2D"
+              ? scan.method === "party"
+                ? "● " + t("Equipo", "Party")
+                : scan.method === "names"
+                  ? "● OCR"
+                  : "● 2D"
               : t("Leer", "Scan")}
           </button>
         ) : (

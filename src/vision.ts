@@ -1,13 +1,16 @@
 // A 64×64 RGB crop becomes a compact silhouette and colour signature.
 // Nothing from outside the two selected regions enters this matcher.
-export type Method = "names" | "sprites" | "hybrid" | "nuzlocke";
+export type Method = "party" | "names" | "sprites" | "hybrid" | "nuzlocke";
 export type Sample = { id: number; side: number; key: string };
 export const visual = (mode: Method, side: number) =>
   mode === "sprites" ||
   mode === "hybrid" ||
   (mode === "nuzlocke" && side === 0);
 export const textual = (mode: Method, side: number) =>
-  mode === "names" || mode === "hybrid" || (mode === "nuzlocke" && side === 1);
+  mode === "party" ||
+  mode === "names" ||
+  mode === "hybrid" ||
+  (mode === "nuzlocke" && side === 1);
 export function resolveSide(
   mode: Method,
   side: number,

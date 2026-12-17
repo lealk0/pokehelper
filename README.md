@@ -1,4 +1,4 @@
-# PokeHelper · 0.8.0
+# PokeHelper · 0.9.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -14,12 +14,24 @@ Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directa
 
 Es una compilación de prueba con firma temporal. Si una futura actualización muestra un conflicto de firma, desinstalar la demo anterior borra las preferencias locales. No hace falta root. Usa el APK de este repositorio y mantén Play Protect activo.
 
+## Nuzlocke · Equipo (Pokémon Añil)
+
+1. Abre el menú del equipo en el juego. En PokeHelper toca **Leer → Nuzlocke · Leer equipo** y acepta la captura. Elige un perfil distinto por partida.
+2. Los recuadros amarillos corresponden a los seis iconos y los azules a los apodos. El diseño presupone las dos columnas escalonadas de Añil. Selecciona 4:3 o Completa, o arrastra sobre el área de juego sin bandas negras.
+3. Pulsa **Escanear equipo**. Revisa cada apodo y especie. Toca la especie para ver sugerencias o buscar por nombre o número. Quita huecos vacíos con ×. No se permiten apodos repetidos.
+4. Pulsa **Confirmar equipo**. Abre un combate y toca **Ya estoy en combate**. Marca tu apodo y el nombre del rival, sin nivel ni PS. Pulsa **Iniciar detección**.
+5. Al cambiar de integrante, el OCR consulta las asociaciones confirmadas. Los desconocidos quedan pendientes. Vuelve a escanear tras una evolución o un cambio de equipo.
+
+Antes de iniciar la captura, **Leer → Importar equipo privado → Elegir JSON** permite cargar un equipo local en el perfil activo. El archivo contiene una lista `members` de hasta seis objetos con `nickname`, `id` y un patrón opcional `icon`.
+
+El detector usa descriptores de color y distribución espacial. Las sugerencias iniciales se generan con la colección de la Pokédex. Aprende los iconos al confirmar cada equipo. Los estilos de iconos y las formas pueden variar. Las sugerencias no garantizan la especie. Los apodos y los patrones confirmados se guardan localmente por perfil. El menú fotografiado y los apodos del usuario no se distribuyen. Las muestras se pierden al desinstalar.
+
 ## Detector experimental en Android 10 o posterior
 
 1. Abre un combate individual en la pantalla principal y mantén PokeHelper visible abajo. Pulsa **Leer → Iniciar captura** y acepta el permiso de Android. Si puedes elegir, comparte el juego.
 2. Verifica que la vista previa muestre el combate. Si aparece otra pantalla, detén la captura. Si la vista está negra, comprueba si el juego permite grabar pantalla. No hay selección forzada de pantallas secundarias.
 3. Selecciona Pokémon Añil, GB / GBC, GBA, DS o un perfil propio. Usa perfiles separados para juegos con gráficos o posiciones diferentes.
-4. Elige un modo. **Nombres** conserva la lectura por OCR de ambos lados. **Nuzlocke** lee tu sprite de espaldas y el nombre del rival. **Sprites** solo usa imágenes y necesita referencias de ambos lados. **Mixto** da prioridad a tu sprite y al nombre rival, con el otro método como respaldo. Si un apodo coincide con otra especie, usa Nuzlocke para evitar esa confusión.
+4. Elige un modo. **Nombres** conserva la lectura por OCR de ambos lados. **Nuzlocke · Equipo** usa los apodos confirmados del menú de equipo. **Espalda + OCR** lee tu sprite de espaldas y el nombre del rival. **Sprites** solo usa imágenes y necesita referencias de ambos lados. **Mixto** da prioridad a tu sprite y al nombre rival, con el otro método como respaldo. Si un apodo coincide con otra especie, usa Nuzlocke para evitar esa confusión.
 5. Selecciona cada zona y arrastra el recuadro. Para nombres excluye nivel y PS. Para sprites usa un área estable alrededor del personaje, con un margen pequeño sin barras, texto ni otros personajes.
 6. Con la zona de sprite seleccionada, busca el nombre real o número nacional y toca **+** en la especie. Esto guarda un patrón de forma y color para ese perfil y lado. Se conservan hasta cuatro poses por especie y lado. En **Referencias** puedes eliminar errores. Una imagen de frente no sirve como referencia de espalda.
 7. Pulsa **Iniciar detección** o **Leer nombres**. El detector requiere dos lecturas coincidentes. Para añadir otra especie o una pose de DS, pulsa **● 2D → Calibrar / enseñar** con el nuevo Pokémon visible. Usa **Actualizar** para cambiar la captura. Detén la lectura al salir del combate.

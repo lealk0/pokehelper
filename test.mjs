@@ -213,3 +213,64 @@ test("independent revisions cannot confirm duplicate frames during switches", ()
   assert.deepEqual(step(null, 445), [25, 445]);
   assert.deepEqual(step(0, null), [0, 445]);
 });
+import {
+  nick,
+  nicknameID,
+  validTeam,
+  slots,
+  identifyIcon,
+} from "./src/team.ts";
+const iconIndex = [0, 82, 200].map((v, i) => ({
+  id: i + 1,
+  icon: btoa(String.fromCharCode(160, v, v, v).repeat(36)),
+}));
+test("party grid has six distinct aligned icon-name pairs", () => {
+  const pairs = slots([0.125, 0, 0.875, 1]);
+  assert.equal(pairs.length, 6);
+  for (const { sprite, name } of pairs) {
+    assert.ok(
+      sprite[2] <= name[0] + 1e-8 && name[1] > sprite[1] && name[3] < sprite[3],
+    );
+    assert.ok(name[2] <= 0.875 && sprite[0] >= 0.125);
+  }
+  assert.equal(new Set(pairs.map((p) => p.name.join())).size, 6);
+});
+test("party resolves only known unique aliases and keeps the rival independent", () => {
+  const team = [
+    { nickname: "Tiburón", id: 445, icon: "" },
+    { nickname: "Eevee", id: 25, icon: "" },
+  ];
+  assert.ok(validTeam(team));
+  assert.equal(nick("TIBURÓN ♀ Nv.75"), "tiburon");
+  assert.equal(nicknameID(team, "TIBURON ♀"), 445);
+  assert.equal(nicknameID(team, "Eevee"), 25);
+  assert.equal(nicknameID(team, "Charmander"), 0);
+  assert.equal(read("Eevee"), 133);
+  assert.equal(textual("party", 0), true);
+  assert.equal(textual("party", 1), true);
+  assert.equal(visual("party", 0), false);
+  assert.ok(!validTeam([...team, { ...team[0], nickname: "tiburon" }]));
+  assert.ok(!validTeam([]));
+  assert.equal(nicknameID([...team, team[0]], "Tiburon"), 0);
+});
+test("party patterns reject conflicting matches and work after reordering", () => {
+  for (const v of iconIndex)
+    assert.equal(identifyIcon(v.icon, [...iconIndex].reverse()), v.id);
+  const first = iconIndex[0];
+  assert.equal(identifyIcon(first.icon, [first, { ...first, id: 1025 }]), 0);
+  assert.equal(identifyIcon("", iconIndex), 0);
+});
+import gallery from "./src/gallery.json" with { type: "json" };
+test("one offline icon descriptor per species", () => {
+  assert.equal(gallery.length, 1025);
+  for (const icon of gallery) assert.equal(atob(icon).length, 144);
+});
+import { importParty } from "./src/team.ts";
+test("local imports reject invalid species and duplicate aliases", () => {
+  const row = { nickname: "Test", id: 6 };
+  assert.equal(importParty(JSON.stringify({ members: [row] }))[0].id, 6);
+  assert.throws(() => importParty(JSON.stringify({ members: [row, row] })));
+  assert.throws(() =>
+    importParty(JSON.stringify({ members: [{ ...row, id: 9999 }] })),
+  );
+});

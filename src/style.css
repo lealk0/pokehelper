@@ -480,3 +480,41 @@ dialog:has(.scanner) {
   text-align: center;
   margin: 0.4em 0;
 }
+.party .shot i:nth-of-type(odd) {
+  border-color: #ffcd52;
+}
+.party .shot i:nth-of-type(even) {
+  border-color: #53e5ff;
+}
+.party .shot i {
+  border-width: 1px;
+}
+.party small {
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.4;
+}
+.partyRow {
+  display: grid;
+  grid-template-columns: 12% 34% 40% 9%;
+  gap: 1.5%;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+.partyRow input,
+.partyRow .pick {
+  font-size: 0.9em;
+  min-width: 0;
+  padding: 0.5em 0.25em;
+}
+.partyRow img {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.partyRow .pick {
+  overflow-wrap: anywhere;
+}
+.party [role="status"] {
+  color: #ffda44;
+}
+.party input[hidden]{display:none}
