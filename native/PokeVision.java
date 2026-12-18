@@ -43,8 +43,8 @@ final class PokeVision implements AutoCloseable {
     }
 
     PokeVision(Assets files) throws IOException,OrtException {
-        refs=new Table(files.open("referencias.gz"),256,5110);
-        parts=new Table(files.open("partes.gz"),64,136350);
+        refs=new Table(files.open("referencias.dat"),256,5110);
+        parts=new Table(files.open("partes.dat"),64,136350);
         try(InputStream in=files.open("PokeVision1025.onnx");
             OrtSession.SessionOptions options=new OrtSession.SessionOptions()){
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();

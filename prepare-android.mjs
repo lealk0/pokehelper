@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 const cap = (action) =>
   execFileSync(
     process.execPath,
@@ -82,7 +82,7 @@ dependencies {
     implementation "org.opencv:opencv:4.12.0"
 }
 android {
-    sourceSets.main.assets.srcDir "../../native/models"
+
     splits {
         abi {
             enable true
@@ -96,3 +96,10 @@ android {
   );
 }
 cap("sync");
+
+const assets = base+"assets/";
+mkdirSync(assets, { recursive: true });
+for(const file of ["PokeVision1025.onnx","referencias.gz","partes.gz"]){
+  // AAPT transparently strips .gz. Keep the compressed bytes for GZIPInputStream.
+  copyFileSync("native/models/"+file,assets+file.replace(/\.gz$/, ".dat"));
+}
