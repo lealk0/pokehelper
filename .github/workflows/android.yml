@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'capacitor.config.json'
+      - 'prepare-android.mjs'
+      - 'native/**'
       - '.github/workflows/android.yml'
 permissions:
   contents: read

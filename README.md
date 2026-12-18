@@ -7,6 +7,8 @@ Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directa
 **[Descargar APK para AYN](https://github.com/lealk0/pokehelper/releases/latest/download/PokeHelper-AYN.apk)** · **[Descargar APK universal](https://github.com/lealk0/pokehelper/releases/latest/download/PokeHelper-demo.apk)** · [Todas las versiones y SHA-256](https://github.com/lealk0/pokehelper/releases) · [Probar en el navegador](https://pokehelper-ten.vercel.app)
 
 ### Instalar en la AYN Thor
+ 
+Instalación desde Android 7. La captura requiere Android 10 o posterior.
 
 1. Abre este README en el navegador de la consola y pulsa **Descargar APK para AYN**. El archivo se llama `PokeHelper-AYN.apk`.
 2. Ábrelo desde Descargas. Si Android pide autorización, permite temporalmente la instalación desde esa aplicación, vuelve y pulsa **Instalar**. Puedes retirar el permiso después en Ajustes → Aplicaciones → Acceso especial → Instalar aplicaciones desconocidas.

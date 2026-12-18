@@ -8,6 +8,8 @@ const cap = (action) =>
   );
 if (!existsSync("android/app")) cap("add");
 const base = "android/app/src/main/";
+const versions = "android/variables.gradle";
+writeFileSync(versions, readFileSync(versions, "utf8").replace(/minSdkVersion = 23\b/, "minSdkVersion = 24"));
 const manifest = base + "AndroidManifest.xml";
 writeFileSync(
   manifest,
