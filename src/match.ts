@@ -50,13 +50,33 @@ export function matcher(dex: Entry[]) {
     return found.size === 1 ? [...found][0] : 0;
   };
 }
-export type Reading = { candidate: number; count: number; id: number };
-export const empty = (): Reading => ({ candidate: 0, count: 0, id: 0 });
-export function advance(before: Reading, id: number | null): Reading {
-  // null is no new frame for this side. Zero means a fresh but unreadable frame.
-  if (id === null || (before.id === id && (id !== 0 || before.count === 0)))
-    return before;
-  if (!id) return empty();
-  const count = before.candidate === id ? before.count + 1 : 1;
-  return { candidate: id, count, id: count >= 2 ? id : 0 };
+
+export type Reading = {
+  candidate: number;
+  since: number;
+  id: number;
+  seen: number;
+};
+export const empty = (): Reading => ({
+  candidate: 0,
+  since: 0,
+  id: 0,
+  seen: 0,
+});
+// Each side receives only distinct frames. A gap in OCR is common during animations.
+export function advance(
+  before: Reading,
+  id: number | null,
+  now = performance.now(),
+): Reading {
+  if (id === null) return before;
+  const current = now - before.seen < 2000 ? before.id : 0;
+  const pending = now - before.since < 1800 ? before.candidate : 0;
+  if (!id) {
+    if (current === before.id && pending === before.candidate) return before;
+    return { ...before, id: current, candidate: pending };
+  }
+  if (id === current || id === pending)
+    return { id, seen: now, candidate: 0, since: 0 };
+  return { id: current, seen: before.seen, candidate: id, since: now };
 }

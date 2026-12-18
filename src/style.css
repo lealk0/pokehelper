@@ -480,15 +480,7 @@ dialog:has(.scanner) {
   text-align: center;
   margin: 0.4em 0;
 }
-.party .shot i:nth-of-type(odd) {
-  border-color: #ffcd52;
-}
-.party .shot i:nth-of-type(even) {
-  border-color: #53e5ff;
-}
-.party .shot i {
-  border-width: 1px;
-}
+.party .shot i {border-color:#53e5ff;border-width:1px}
 .party small {
   letter-spacing: 0;
   text-transform: none;

@@ -94,13 +94,20 @@ test("OCR recognizes names, rejects ambiguity and menu lines", () => {
   for (const s of dex)
     for (const key of [s.es, s.name]) assert.equal(read(key), s.id, key);
 });
-test("OCR requires repeated evidence and clears stale or changed results", () => {
-  const first = advance(empty(), 25);
+test("OCR tolerates blanks and a wrong frame, then swaps directly or expires", () => {
+  const first = advance(empty(), 25, 0);
   assert.equal(first.id, 0);
-  const stable = advance(first, 25);
+  const stable = advance(advance(first, 0, 300), 25, 700);
   assert.equal(stable.id, 25);
-  assert.equal(advance(stable, 0).id, 0);
-  assert.equal(advance(stable, 6).id, 0);
+  const wrong = advance(stable, 6, 800);
+  assert.equal(wrong.id, 25);
+  const recovered = advance(wrong, 25, 900);
+  assert.equal(advance(recovered, 6, 1000).id, 25);
+  const gap = advance(recovered, 0, 2400);
+  assert.equal(gap.id, 25);
+  assert.equal(advance(gap, 0, 2900).id, 0);
+  assert.equal(advance(advance(wrong, 0, 1200), 6, 1450).id, 6);
+  assert.equal(advance(first, 25, 2000).id, 0);
 });
 
 import {
@@ -206,12 +213,12 @@ test("independent revisions cannot confirm duplicate frames during switches", ()
   assert.deepEqual(step(25, 781), [0, 0]);
   assert.deepEqual(step(25, null), [25, 0]);
   assert.deepEqual(step(null, 781), [25, 781]);
-  assert.deepEqual(step(null, 0), [25, 0]);
-  assert.deepEqual(step(null, 6), [25, 0]);
-  assert.deepEqual(step(25, null), [25, 0]);
-  assert.deepEqual(step(null, 445), [25, 0]);
+  assert.deepEqual(step(null, 0), [25, 781]);
+  assert.deepEqual(step(null, 6), [25, 781]);
+  assert.deepEqual(step(25, null), [25, 781]);
+  assert.deepEqual(step(null, 445), [25, 781]);
   assert.deepEqual(step(null, 445), [25, 445]);
-  assert.deepEqual(step(0, null), [0, 445]);
+  assert.deepEqual(step(0, null), [25, 445]);
 });
 import {
   nick,
@@ -274,20 +281,22 @@ test("local imports reject invalid species and duplicate aliases", () => {
     importParty(JSON.stringify({ members: [{ ...row, id: 9999 }] })),
   );
 });
-import {editBoxes} from "./src/team.ts";
-test("individual name and linked sprite editing preserve unrelated crops",()=>{
-  const base=slots([0,0,1,1]);
-  const moved=editBoxes(base,2,"name",[.02,-.02,.01,.04],false);
-  assert.equal(moved[2].name[0],base[2].name[0]+.02);
-  assert.deepEqual(moved[2].sprite,base[2].sprite);
-  assert.deepEqual(moved[0],base[0]);
-  const linked=editBoxes(moved,1,"sprite",[.02,.02,.02,.02],true);
-  linked.forEach((v,i)=>{
-    assert.deepEqual(v.name,moved[i].name);
-    assert.equal(v.sprite[0],base[i].sprite[0]+.02);
-    assert.ok(v.sprite[3]>base[i].sprite[3]);
+import { editBoxes } from "./src/team.ts";
+test("individual name and linked sprite editing preserve unrelated crops", () => {
+  const base = slots([0, 0, 1, 1]);
+  const moved = editBoxes(base, 2, "name", [0.02, -0.02, 0.01, 0.04], false);
+  assert.equal(moved[2].name[0], base[2].name[0] + 0.02);
+  assert.deepEqual(moved[2].sprite, base[2].sprite);
+  assert.deepEqual(moved[0], base[0]);
+  const linked = editBoxes(moved, 1, "sprite", [0.02, 0.02, 0.02, 0.02], true);
+  linked.forEach((v, i) => {
+    assert.deepEqual(v.name, moved[i].name);
+    assert.equal(v.sprite[0], base[i].sprite[0] + 0.02);
+    assert.ok(v.sprite[3] > base[i].sprite[3]);
   });
-  for(const {name:[x,y,r,b]} of editBoxes(base,0,"name",[2,-1,-2,4],true)){
-    assert.ok(x>=0&&x<r&&r<=1&&y>=0&&y<b&&b<=1);
+  for (const {
+    name: [x, y, r, b],
+  } of editBoxes(base, 0, "name", [2, -1, -2, 4], true)) {
+    assert.ok(x >= 0 && x < r && r <= 1 && y >= 0 && y < b && b <= 1);
   }
 });

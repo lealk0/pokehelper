@@ -263,8 +263,11 @@ export function useScanner() {
                 : old.map((v, i) => (ids[i] === null ? v : next[i]));
             raw((prev) => merge(prev, text));
             source((prev) => merge(prev, from));
+            const now = performance.now();
             update((prev) => {
-              const result = prev.map((r, i) => advance(r, ids[i]));
+              const result = prev.map((r, i) =>
+                ages[i] > 4500 ? empty() : advance(r, ids[i], now),
+              );
               return result.every((r, i) => r === prev[i]) ? prev : result;
             });
           }

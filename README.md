@@ -1,4 +1,4 @@
-# PokeHelper · 0.10.0
+# PokeHelper · 0.11.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -17,14 +17,14 @@ Es una compilación de prueba con firma temporal. Si una futura actualización m
 ## Nuzlocke · Equipo (Pokémon Añil)
 
 1. Abre el menú del equipo en el juego. En PokeHelper toca **Leer → Nuzlocke · Leer equipo** y acepta la captura. Elige un perfil distinto por partida.
-2. Toca el apodo azul o el sprite amarillo que quieras ajustar. Arrastra el recuadro para moverlo o la esquina blanca para cambiar su tamaño. Las flechas, An y Al ajustan posición, ancho y alto. Pulsa **Solo uno** para activar **Los 6** y ajustar los seis del mismo tipo. **Pantalla** permite redefinir el área del juego y reinicia la cuadrícula. Al escanear se guarda el ajuste en el perfil.
-3. Pulsa **Escanear equipo**. Revisa cada apodo y especie. Toca la especie para ver sugerencias o buscar por nombre o número. Quita huecos vacíos con ×. No se permiten apodos repetidos.
+2. Toca el apodo azul que quieras ajustar. Arrastra el recuadro para moverlo o la esquina blanca para cambiar su tamaño. Las flechas, An y Al ajustan posición, ancho y alto. Pulsa **Solo uno** para activar **Los 6** y ajustar los seis del mismo tipo. **Pantalla** permite redefinir el área del juego y reinicia la cuadrícula. Al escanear se guarda el ajuste en el perfil.
+3. Pulsa **Escanear equipo**. Revisa cada apodo y especie. Busca la especie por nombre o número. El lector recupera las especies de apodos guardados. Quita huecos vacíos con ×. No se permiten apodos repetidos.
 4. Pulsa **Confirmar equipo**. Abre un combate y toca **Ya estoy en combate**. Marca tu apodo y el nombre del rival, sin nivel ni PS. Pulsa **Iniciar detección**.
 5. Al cambiar de integrante, el OCR consulta las asociaciones confirmadas. Los desconocidos quedan pendientes. Vuelve a escanear tras una evolución o un cambio de equipo.
 
 Antes de iniciar la captura, **Leer → Importar equipo privado → Elegir JSON** permite cargar un equipo local en el perfil activo. El archivo contiene una lista `members` de hasta seis objetos con `nickname`, `id` y un patrón opcional `icon`.
 
-El detector usa descriptores de color y distribución espacial. Las sugerencias iniciales se generan con la colección de la Pokédex. Aprende los iconos al confirmar cada equipo. Los estilos de iconos y las formas pueden variar. Las sugerencias no garantizan la especie. Los apodos y los patrones confirmados se guardan localmente por perfil. El menú fotografiado y los apodos del usuario no se distribuyen. Las muestras se pierden al desinstalar.
+El escáner de equipo solo procesa los seis apodos. También puedes escribirlos a mano. Las asociaciones se guardan por perfil y se pierden al desinstalar.
 
 ## Detector experimental en Android 10 o posterior
 
@@ -46,7 +46,7 @@ Para Pokémon Añil prueba **Nuzlocke** o **Nombres**. Ajusta **Rival · Nombre*
 
 Con la captura activa, **Cambiar → Tu Pokémon** fija tu especie (M) sin detener la lectura del rival. **Cambiar → Tu Pokémon → Volver a detección automática** quita la selección fija. Al elegir manualmente al rival se sale de la captura. En modo Sprites solo se reconocen las especies enseñadas para ese lado y perfil.
 
-El lector comprueba cambios visuales cada 100 ms como máximo cuando recibe fotogramas. Al detectar cambios acelera las lecturas de ese lado. Las áreas estables se vuelven a leer tras 650 ms. La interfaz consulta los resultados cada 75 ms y requiere dos lecturas distintas coincidentes. Estos intervalos internos no garantizan una latencia en la consola. Si un nombre desaparece o cambia, se oculta la identificación anterior hasta confirmar otra. Sin fotogramas recientes, el resultado caduca.
+El lector comprueba cambios visuales cada 100 ms como máximo cuando recibe fotogramas. Al detectar cambios acelera las lecturas de ese lado. Las áreas estables se vuelven a leer tras 650 ms. La interfaz consulta los resultados cada 75 ms y requiere dos lecturas distintas coincidentes. Estos intervalos internos no garantizan una latencia en la consola. Una lectura aislada no borra la ficha. Se mantiene hasta dos segundos desde la última coincidencia y cambia directamente al confirmar otra especie. Sin fotogramas recientes, el resultado caduca.
 
 ### Cuando un botón o una barra tapa el sprite
 

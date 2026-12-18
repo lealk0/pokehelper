@@ -7,19 +7,11 @@ import {
   type Field,
   slots,
   validTeam,
-  iconKey,
-  identifyIcon,
+  nicknameID,
   type Team,
   type Member,
   type Box,
 } from "./team";
-
-import { iconScore } from "./team";
-const getCatalog = async () =>
-  (await import("./gallery.json")).default.map((icon, i) => ({
-    id: i + 1,
-    icon,
-  }));
 
 export const emptyTeam = (): Team => ({ area: [], known: [], members: [] });
 export function readTeams(): Record<string, Team> {
@@ -101,7 +93,7 @@ export function TeamPanel({
     team.boxes ?? (area.length ? slots(area) : []),
   );
   const [indexBox, chooseBox] = useState(0);
-  const [field, chooseField] = useState<Field>("name");
+  const field: Field = "name";
   const [all, link] = useState(false);
   const [grid, setGrid] = useState(false);
   const current = boxes[indexBox]?.[field];
@@ -119,24 +111,10 @@ export function TeamPanel({
     setGrid(false);
   }
   const [rows, setRows] = useState<Member[] | null>(null);
-  const [thumbs, show] = useState<string[]>([]);
   const [busy, wait] = useState(false),
     [message, report] = useState("");
   const [slot, pick] = useState(-1),
     [q, search] = useState("");
-  const [catalog, index] = useState<Team["known"]>([]);
-  const selectedIcon = rows?.[slot]?.icon;
-  const suggestions = React.useMemo(
-    () =>
-      selectedIcon
-        ? catalog
-            .map((v) => ({ id: v.id, score: iconScore(selectedIcon, v.icon) }))
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 4)
-            .map((v) => dex[v.id - 1])
-        : [],
-    [selectedIcon],
-  );
   const point = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect(),
       limit = (v: number) => Math.max(0, Math.min(1, v));
@@ -153,9 +131,8 @@ export function TeamPanel({
     const node = (e.target as HTMLElement).closest<HTMLElement>("[data-field]");
     if (node && !grid) {
       i = Number(node.dataset.slot);
-      k = node.dataset.field as Field;
+
       chooseBox(i);
-      chooseField(k);
     }
     if (!grid && !node) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -217,12 +194,8 @@ export function TeamPanel({
         : t("Sin espacio", "Storage full"),
     );
     try {
-      const catalog = await getCatalog();
-      index(catalog);
       const el = img.current,
         regions = boxes;
-      const icons = regions.map((s) => crop(el, s.sprite, 48, 48));
-      show(icons.map((i) => i.canvas.toDataURL()));
       const names = await read(regions.map((s) => strip(el, s.name))).catch(
         () => {
           report(
@@ -232,15 +205,12 @@ export function TeamPanel({
         },
       );
       setRows(
-        icons.map((ctx, i) => {
-          const icon = iconKey(ctx.getImageData(0, 0, 48, 48).data);
+        regions.map((_, i) => {
           const nickname = (names[i] || "")
             .replace(/[♀♂]/g, "")
             .trim()
             .slice(0, 30);
-          const id =
-            identifyIcon(icon, team.known) || identifyIcon(icon, catalog);
-          return { nickname, id, icon };
+          return { nickname, id: nicknameID(team.members, nickname), icon: "" };
         }),
       );
     } catch {
@@ -260,14 +230,7 @@ export function TeamPanel({
   function save() {
     if (!rows || !validTeam(rows)) return;
     const members = rows.filter((m) => m.id);
-    const known = team.known.slice();
-    for (const { id, icon } of members)
-      if (icon) {
-        const old = known.findIndex((s) => s.icon === icon);
-        if (old !== -1) known.splice(old, 1);
-        known.push({ id, icon });
-      }
-    if (!commit({ area, boxes, members, known: known.slice(-300) }))
+    if (!commit({ ...team, area, boxes, members }))
       report(t("Sin espacio para guardar.", "Unable to save."));
   }
   return (
@@ -317,16 +280,7 @@ export function TeamPanel({
                   </option>
                 ))}
               </select>
-              {(["name", "sprite"] as const).map((k) => (
-                <button
-                  key={k}
-                  disabled={busy}
-                  className={field === k ? "chosen " + k : ""}
-                  onClick={() => chooseField(k)}
-                >
-                  {k === "name" ? t("Apodo", "Name") : "Sprite"}
-                </button>
-              ))}
+              <span className="chosen">{t("Apodo", "Name")}</span>
               <button
                 disabled={busy}
                 className={all ? "chosen" : ""}
@@ -339,8 +293,8 @@ export function TeamPanel({
           <small>
             {grid
               ? t(
-                  "Marca el juego sin bordes negros. Se reinician los 12 recuadros.",
-                  "Outline the game without black bars. This resets all 12 boxes.",
+                  "Marca el juego sin bordes negros. Se reinician los 6 recuadros.",
+                  "Outline the game without black bars. This resets all 6 boxes.",
                 )
               : t(
                   "Arrastra un recuadro para moverlo y su esquina para cambiar el tamaño.",
@@ -371,7 +325,7 @@ export function TeamPanel({
               }}
             />
             {boxes.map((pair, i) =>
-              (["sprite", "name"] as const).map((k) => {
+              (["name"] as const).map((k) => {
                 const active = !grid && i === indexBox && k === field;
                 return (
                   <i
@@ -454,43 +408,45 @@ export function TeamPanel({
               ? t("Leyendo…", "Reading…")
               : t("Escanear equipo", "Scan party")}
           </button>
-          {team.members.length > 0 && (
+          {
             <button
               onClick={() => {
                 setRows([
                   ...team.members,
                   ...Array.from({ length: 6 - team.members.length }, blank),
                 ]);
-                show([]);
               }}
               disabled={busy}
             >
-              {t("Editar guardados", "Edit saved team")}
+              {team.members.length
+                ? t("Editar guardados", "Edit saved team")
+                : t("Escribir apodos", "Enter nicknames")}
             </button>
-          )}
+          }
         </>
       ) : (
         <>
           <p>
             {t(
-              "Comprueba los apodos y las especies. Toca una especie para corregirla. Usa × para quitar un hueco.",
+              "Revisa los apodos y elige la especie de cada uno. Usa × para quitar un hueco.",
               "Review nicknames and species. Tap to correct a species. Use × to clear a slot.",
             )}
           </p>
           {rows.map((row, i) => (
             <div key={i}>
               <div className="partyRow">
-                {thumbs[i] ? (
-                  <img alt={String(i + 1)} src={thumbs[i]} />
-                ) : (
-                  <span>{i + 1}</span>
-                )}
+                <span>{i + 1}</span>
                 <input
                   aria-label={"Alias " + (i + 1)}
                   maxLength={30}
                   value={row.nickname}
                   placeholder={t("Apodo", "Nickname")}
-                  onChange={(e) => change(i, { nickname: e.target.value })}
+                  onChange={(e) =>
+                    change(i, {
+                      nickname: e.target.value,
+                      id: nicknameID(team.members, e.target.value) || row.id,
+                    })
+                  }
                 />
                 <button
                   className="pick"
@@ -523,12 +479,7 @@ export function TeamPanel({
                     placeholder={t("Especie o número", "Species or number")}
                     onChange={(e) => search(e.target.value)}
                   />
-                  {!q.trim() && suggestions.length > 0 && (
-                    <small>
-                      {t("Sugerencias visuales", "Visual suggestions")}
-                    </small>
-                  )}
-                  {(q.trim() ? findSpecies(q) : suggestions)
+                  {findSpecies(q)
                     .slice(0, 5)
                     .map((s) => (
                       <button
