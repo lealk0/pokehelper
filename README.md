@@ -1,4 +1,4 @@
-# PokeHelper · 0.9.0
+# PokeHelper · 0.10.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -17,7 +17,7 @@ Es una compilación de prueba con firma temporal. Si una futura actualización m
 ## Nuzlocke · Equipo (Pokémon Añil)
 
 1. Abre el menú del equipo en el juego. En PokeHelper toca **Leer → Nuzlocke · Leer equipo** y acepta la captura. Elige un perfil distinto por partida.
-2. Los recuadros amarillos corresponden a los seis iconos y los azules a los apodos. El diseño presupone las dos columnas escalonadas de Añil. Selecciona 4:3 o Completa, o arrastra sobre el área de juego sin bandas negras.
+2. Toca el apodo azul o el sprite amarillo que quieras ajustar. Arrastra el recuadro para moverlo o la esquina blanca para cambiar su tamaño. Las flechas, An y Al ajustan posición, ancho y alto. Pulsa **Solo uno** para activar **Los 6** y ajustar los seis del mismo tipo. **Pantalla** permite redefinir el área del juego y reinicia la cuadrícula. Al escanear se guarda el ajuste en el perfil.
 3. Pulsa **Escanear equipo**. Revisa cada apodo y especie. Toca la especie para ver sugerencias o buscar por nombre o número. Quita huecos vacíos con ×. No se permiten apodos repetidos.
 4. Pulsa **Confirmar equipo**. Abre un combate y toca **Ya estoy en combate**. Marca tu apodo y el nombre del rival, sin nivel ni PS. Pulsa **Iniciar detección**.
 5. Al cambiar de integrante, el OCR consulta las asociaciones confirmadas. Los desconocidos quedan pendientes. Vuelve a escanear tras una evolución o un cambio de equipo.

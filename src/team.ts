@@ -3,6 +3,7 @@ export type Member = { nickname: string; id: number; icon: string };
 export type Team = {
   members: Member[];
   area: Box;
+  boxes?: Layout;
   known: { icon: string; id: number }[];
 };
 export const blank = (): Member => ({ nickname: "", id: 0, icon: "" });
@@ -128,4 +129,28 @@ export function importParty(text: string): Member[] {
   });
   if (!validTeam(rows)) throw Error("duplicate");
   return rows;
+}
+
+export type Layout = ReturnType<typeof slots>;
+export type Field = "sprite" | "name";
+export function editBoxes(
+  layout: Layout,
+  index: number,
+  field: Field,
+  delta: Box,
+  all: boolean,
+) {
+  const limit = (v: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, v));
+  return layout.map((pair, i) => {
+    if (!all && i !== index) return pair;
+    const [x, y, r, b] = pair[field];
+    const left = limit(x + delta[0], 0, 0.97),
+      top = limit(y + delta[1], 0, 0.97);
+    const w = limit(r - x + delta[2], 0.03, 1),
+      h = limit(b - y + delta[3], 0.03, 1);
+    const l = Math.min(left, 1 - w),
+      t = Math.min(top, 1 - h);
+    return { ...pair, [field]: [l, t, l + w, t + h] };
+  });
 }

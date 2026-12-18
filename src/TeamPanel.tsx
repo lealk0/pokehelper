@@ -2,6 +2,9 @@ import React, { useRef, useState } from "react";
 import { dex, localized, findSpecies, code } from "./data";
 import {
   blank,
+  editBoxes,
+  type Layout,
+  type Field,
   slots,
   validTeam,
   iconKey,
@@ -77,6 +80,7 @@ export function TeamPanel({
   team,
   lang,
   read,
+  remember,
   commit,
   close,
   refresh,
@@ -85,14 +89,35 @@ export function TeamPanel({
   team: Team;
   lang: number;
   read: (crops: string[]) => Promise<string[]>;
+  remember: (v: Team) => boolean;
   commit: (v: Team) => boolean;
   close: () => void;
   refresh: () => void;
 }) {
   const t = (a: string, b: string) => (lang ? b : a);
   const img = useRef<HTMLImageElement>(null);
-  const start = useRef<number[] | null>(null);
   const [area, setArea] = useState<Box>(team.area);
+  const [boxes, setBoxes] = useState<Layout>(
+    team.boxes ?? (area.length ? slots(area) : []),
+  );
+  const [indexBox, chooseBox] = useState(0);
+  const [field, chooseField] = useState<Field>("name");
+  const [all, link] = useState(false);
+  const [grid, setGrid] = useState(false);
+  const current = boxes[indexBox]?.[field];
+  const start = useRef<{
+    id: number;
+    point: number[];
+    layout: Layout;
+    mode: "move" | "resize" | "grid";
+    index: number;
+    field: Field;
+  } | null>(null);
+  function resetGrid(a: Box) {
+    setArea(a);
+    setBoxes(slots(a));
+    setGrid(false);
+  }
   const [rows, setRows] = useState<Member[] | null>(null);
   const [thumbs, show] = useState<string[]>([]);
   const [busy, wait] = useState(false),
@@ -120,29 +145,82 @@ export function TeamPanel({
       limit((e.clientY - r.top) / r.height),
     ];
   };
+  function begin(e: React.PointerEvent<HTMLDivElement>) {
+    if (!current || busy || !e.isPrimary) return;
+    const p = point(e);
+    let i = indexBox,
+      k = field;
+    const node = (e.target as HTMLElement).closest<HTMLElement>("[data-field]");
+    if (node && !grid) {
+      i = Number(node.dataset.slot);
+      k = node.dataset.field as Field;
+      chooseBox(i);
+      chooseField(k);
+    }
+    if (!grid && !node) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    start.current = {
+      id: e.pointerId,
+      point: p,
+      layout: boxes,
+      index: i,
+      field: k,
+      mode: grid
+        ? "grid"
+        : (e.target as HTMLElement).classList.contains("grip")
+          ? "resize"
+          : "move",
+    };
+  }
   function draw(e: React.PointerEvent<HTMLDivElement>) {
-    if (!start.current || busy) return;
-    const [x, y] = start.current,
+    const d = start.current;
+    if (!d || busy || e.pointerId !== d.id) return;
+    const [x, y] = d.point,
       [r, b] = point(e);
-    if (Math.abs(x - r) > 0.26 && Math.abs(y - b) > 0.26)
-      setArea([Math.min(x, r), Math.min(y, b), Math.max(x, r), Math.max(y, b)]);
+    if (d.mode === "grid") {
+      if (Math.abs(x - r) > 0.26 && Math.abs(y - b) > 0.26) {
+        const a = [
+          Math.min(x, r),
+          Math.min(y, b),
+          Math.max(x, r),
+          Math.max(y, b),
+        ];
+        setArea(a);
+        setBoxes(slots(a));
+      }
+      return;
+    }
+    if (r === x && b === y) {
+      setBoxes(d.layout);
+      return;
+    }
+    const orig = d.layout[d.index][d.field];
+    const delta =
+      d.mode === "move"
+        ? [r - x, b - y, 0, 0]
+        : [0, 0, Math.min(1 - orig[2], r - x), Math.min(1 - orig[3], b - y)];
+    setBoxes(editBoxes(d.layout, d.index, d.field, delta, all));
   }
   function center() {
     const el = img.current!;
     const ratio = el.naturalWidth / el.naturalHeight;
     const w = Math.min(1, 4 / 3 / ratio),
       h = Math.min(1, (ratio * 3) / 4);
-    setArea([(1 - w) / 2, (1 - h) / 2, (1 + w) / 2, (1 + h) / 2]);
+    resetGrid([(1 - w) / 2, (1 - h) / 2, (1 + w) / 2, (1 + h) / 2]);
   }
   async function scan() {
     if (!img.current?.naturalWidth || !area.length || busy) return;
     wait(true);
-    report("");
+    report(
+      remember({ ...team, area, boxes })
+        ? ""
+        : t("Sin espacio", "Storage full"),
+    );
     try {
       const catalog = await getCatalog();
       index(catalog);
       const el = img.current,
-        regions = slots(area);
+        regions = boxes;
       const icons = regions.map((s) => crop(el, s.sprite, 48, 48));
       show(icons.map((i) => i.canvas.toDataURL()));
       const names = await read(regions.map((s) => strip(el, s.name))).catch(
@@ -189,31 +267,99 @@ export function TeamPanel({
         if (old !== -1) known.splice(old, 1);
         known.push({ id, icon });
       }
-    if (!commit({ area, members, known: known.slice(-300) }))
+    if (!commit({ area, boxes, members, known: known.slice(-300) }))
       report(t("Sin espacio para guardar.", "Unable to save."));
   }
   return (
     <div className="party">
       {!rows ? (
         <>
-          <p>
-            {t(
-              "Abre el equipo en Añil y pulsa Actualizar. Si los recuadros no coinciden, arrastra de esquina a esquina sobre toda la pantalla del juego, sin bordes negros.",
-              "Open your party in Añil and refresh. Drag across the entire game screen without black bars to align the boxes.",
-            )}
-          </p>
+          <div className="boxTools">
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (remember({ ...team, area, boxes })) refresh();
+                else report(t("Sin espacio", "Storage full"));
+              }}
+            >
+              {t("Actualizar", "Refresh")}
+            </button>
+            <button disabled={busy} onClick={() => setGrid(!grid)}>
+              {grid ? t("Volver", "Back") : t("Pantalla", "Screen")}
+            </button>
+            <button
+              disabled={busy || !area.length}
+              onClick={() => resetGrid(area)}
+            >
+              {t("Restablecer", "Reset")}
+            </button>
+          </div>
+          {grid ? (
+            <div className="boxTools">
+              <button disabled={busy} onClick={center}>
+                4:3
+              </button>
+              <button disabled={busy} onClick={() => resetGrid([0, 0, 1, 1])}>
+                {t("Completa", "Full")}
+              </button>
+            </div>
+          ) : (
+            <div className="boxTools">
+              <select
+                disabled={busy}
+                aria-label={t("Posición", "Slot")}
+                value={indexBox}
+                onChange={(e) => chooseBox(+e.target.value)}
+              >
+                {boxes.map((_, i) => (
+                  <option key={i} value={i}>
+                    #{i + 1}
+                  </option>
+                ))}
+              </select>
+              {(["name", "sprite"] as const).map((k) => (
+                <button
+                  key={k}
+                  disabled={busy}
+                  className={field === k ? "chosen " + k : ""}
+                  onClick={() => chooseField(k)}
+                >
+                  {k === "name" ? t("Apodo", "Name") : "Sprite"}
+                </button>
+              ))}
+              <button
+                disabled={busy}
+                className={all ? "chosen" : ""}
+                onClick={() => link(!all)}
+              >
+                {all ? t("Los 6", "All 6") : t("Solo uno", "Single")}
+              </button>
+            </div>
+          )}
+          <small>
+            {grid
+              ? t(
+                  "Marca el juego sin bordes negros. Se reinician los 12 recuadros.",
+                  "Outline the game without black bars. This resets all 12 boxes.",
+                )
+              : t(
+                  "Arrastra un recuadro para moverlo y su esquina para cambiar el tamaño.",
+                  "Drag a box to move it or its corner to resize.",
+                )}
+          </small>
           <div
             className="shot"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              start.current = point(e);
-            }}
+            onPointerDown={begin}
             onPointerMove={draw}
             onPointerUp={(e) => {
+              if (start.current?.id !== e.pointerId) return;
               draw(e);
+              if (grid) setGrid(false);
               start.current = null;
             }}
-            onPointerCancel={() => (start.current = null)}
+            onPointerCancel={() => {
+              start.current = null;
+            }}
           >
             <img
               ref={img}
@@ -224,25 +370,81 @@ export function TeamPanel({
                 if (!area.length) center();
               }}
             />
-            {!!area.length &&
-              slots(area).map(({ sprite, name }, i) => (
-                <React.Fragment key={i}>
-                  <i style={style(sprite)} />
-                  <i style={style(name)} />
-                </React.Fragment>
-              ))}
+            {boxes.map((pair, i) =>
+              (["sprite", "name"] as const).map((k) => {
+                const active = !grid && i === indexBox && k === field;
+                return (
+                  <i
+                    key={i + k}
+                    data-field={k}
+                    data-slot={i}
+                    className={active ? "active" : ""}
+                    style={style(pair[k])}
+                  >
+                    {active && <span className="grip" />}
+                  </i>
+                );
+              }),
+            )}
           </div>
-          <div className="flex justify-between">
-            <button disabled={busy} onClick={refresh}>
-              {t("Actualizar", "Refresh")}
-            </button>
-            <button disabled={busy} onClick={center}>
-              4:3
-            </button>
-            <button disabled={busy} onClick={() => setArea([0, 0, 1, 1])}>
-              {t("Completa", "Full")}
-            </button>
-          </div>
+          {!grid && current && (
+            <>
+              <div className="boxTools fine">
+                {[
+                  "←",
+                  "→",
+                  "↑",
+                  "↓",
+                  t("An−", "W−"),
+                  t("An+", "W+"),
+                  t("Al−", "H−"),
+                  t("Al+", "H+"),
+                ].map((label, j) => (
+                  <button
+                    disabled={busy}
+                    key={label}
+                    onClick={() =>
+                      setBoxes(
+                        editBoxes(
+                          boxes,
+                          indexBox,
+                          field,
+                          [0, 1, 2, 3].map((n) =>
+                            n === Math.floor(j / 2)
+                              ? (j % 2 ? 1 : -1) * 0.004
+                              : 0,
+                          ),
+                          all,
+                        ),
+                      )
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                className="boxPreview"
+                style={{
+                  aspectRatio:
+                    (((current[2] - current[0]) / (current[3] - current[1])) *
+                      (img.current?.naturalWidth || 16)) /
+                    (img.current?.naturalHeight || 9),
+                }}
+              >
+                <img
+                  alt={t("Recorte", "Crop")}
+                  src={image}
+                  style={{
+                    width: 100 / (current[2] - current[0]) + "%",
+                    height: 100 / (current[3] - current[1]) + "%",
+                    left: (-100 * current[0]) / (current[2] - current[0]) + "%",
+                    top: (-100 * current[1]) / (current[3] - current[1]) + "%",
+                  }}
+                />
+              </div>
+            </>
+          )}
           <button
             className="primary"
             disabled={!area.length || busy}

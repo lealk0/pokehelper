@@ -518,3 +518,13 @@ dialog:has(.scanner) {
   color: #ffda44;
 }
 .party input[hidden]{display:none}
+.party .shot i[data-field]{pointer-events:auto;cursor:move;touch-action:none}
+.party .shot i.active{border-width:2px;box-shadow:0 0 0 1px #091528;z-index:2}
+.party .grip{position:absolute;right:-12px;bottom:-12px;width:24px;height:24px;display:grid;place-items:center;cursor:nwse-resize}
+.party .grip:after{content:"";background:white;border:2px solid #091528;width:12px;height:12px;border-radius:3px}
+.boxTools{display:flex;gap:4px;margin:6px 0}
+.scanner .boxTools>*{flex:1;min-width:0;width:auto;padding:4px 1px;min-height:36px;font-size:.9em;text-align:center;background:#193453}
+.scanner .boxTools .chosen{color:#53e5ff;box-shadow:inset 0 -2px currentColor}
+.scanner .boxTools .sprite{color:#ffcd52}
+.boxPreview{position:relative;height:44px;max-width:100%;overflow:hidden;margin:6px auto;background:#091528}
+.boxPreview img{position:absolute;max-width:none;image-rendering:pixelated}

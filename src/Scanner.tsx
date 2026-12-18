@@ -597,6 +597,7 @@ export function Scanner({
                   key={s.name}
                   image={s.img}
                   team={s.team}
+                  remember={s.saveTeam}
                   lang={lang}
                   refresh={s.refresh}
                   close={() => setParty(false)}

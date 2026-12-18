@@ -274,3 +274,20 @@ test("local imports reject invalid species and duplicate aliases", () => {
     importParty(JSON.stringify({ members: [{ ...row, id: 9999 }] })),
   );
 });
+import {editBoxes} from "./src/team.ts";
+test("individual name and linked sprite editing preserve unrelated crops",()=>{
+  const base=slots([0,0,1,1]);
+  const moved=editBoxes(base,2,"name",[.02,-.02,.01,.04],false);
+  assert.equal(moved[2].name[0],base[2].name[0]+.02);
+  assert.deepEqual(moved[2].sprite,base[2].sprite);
+  assert.deepEqual(moved[0],base[0]);
+  const linked=editBoxes(moved,1,"sprite",[.02,.02,.02,.02],true);
+  linked.forEach((v,i)=>{
+    assert.deepEqual(v.name,moved[i].name);
+    assert.equal(v.sprite[0],base[i].sprite[0]+.02);
+    assert.ok(v.sprite[3]>base[i].sprite[3]);
+  });
+  for(const {name:[x,y,r,b]} of editBoxes(base,0,"name",[2,-1,-2,4],true)){
+    assert.ok(x>=0&&x<r&&r<=1&&y>=0&&y<b&&b<=1);
+  }
+});
