@@ -1,8 +1,10 @@
 // A 64×64 RGB crop becomes a compact silhouette and colour signature.
 // Nothing from outside the two selected regions enters this matcher.
-export type Method = "party" | "names" | "sprites" | "hybrid" | "nuzlocke";
+export type Method =
+  "ai" | "party" | "names" | "sprites" | "hybrid" | "nuzlocke";
 export type Sample = { id: number; side: number; key: string };
 export const visual = (mode: Method, side: number) =>
+  mode === "ai" ||
   mode === "sprites" ||
   mode === "hybrid" ||
   (mode === "nuzlocke" && side === 0);
@@ -276,4 +278,17 @@ export function relativeMasks([l, t, r, b]: number[], areas: Exclusions) {
       clamp((v - t) / (b - t)),
     ])
     .filter(([x, y, u, v]) => u > x && v > y);
+}
+
+export function aiZones(width: number, height: number) {
+  const w = Math.min(1, (4 * height) / (3 * width)),
+    x = (1 - w) / 2;
+  return [
+    [x, 0.278, x + w * 0.528, 0.801],
+    [x + w * 0.57, 0.074, x + w * 0.96, 0.508],
+  ];
+}
+export function aiSpecies(value: string) {
+  const id = Number(value);
+  return Number.isInteger(id) && id >= 1 && id <= 1025 ? id : 0;
 }

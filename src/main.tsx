@@ -33,16 +33,14 @@ function App() {
   const { lang, game, anim } = opts;
   const [screen, show] = useState<Screen>("battle");
   const live = scan.mode === "live";
-  const [manualPlayer, pin] = useState(0);
+  const [manual, pin] = useState([0, 0]);
   const [follow, track] = useState(-1);
   useEffect(() => {
-    if (!live) pin(0);
+    if (!live) pin([0, 0]);
   }, [live]);
-  const automatic = (i: number) => live && (i === 1 || !manualPlayer);
+  const automatic = (i: number) => live && !manual[i];
   const ids = live
-    ? scan.readings.map((s, i) =>
-        i === 0 && manualPlayer ? manualPlayer : s.id || opts.ids[i],
-      )
+    ? scan.readings.map((s, i) => manual[i] || s.id || opts.ids[i])
     : opts.ids;
   useEffect(() => {
     if (scan.mode === "preview" && screen !== "scan") scan.stop();
@@ -102,13 +100,12 @@ function App() {
     show("detail");
   }
   function change(i: number, id: number) {
-    if (live && i === 0) {
-      pin(id);
-      set({ ...opts, ids: [id, opts.ids[1]] });
+    if (live) {
+      pin((old) => old.map((v, j) => (i === j ? id : v)));
+      set({ ...opts, ids: opts.ids.map((v, j) => (i === j ? id : v)) });
       home();
       return;
     }
-    if (live) scan.stop();
     set({ ...opts, ids: ids.map((v, j) => (j === i ? id : v)) });
     home();
   }
@@ -171,11 +168,13 @@ function App() {
         {android ? (
           <button className="demo" onClick={() => show("scan")}>
             {live
-              ? scan.method === "party"
-                ? "● " + t("Equipo", "Party")
-                : scan.method === "names"
-                  ? "● OCR"
-                  : "● 2D"
+              ? scan.method === "ai"
+                ? t("● IA", "● AI")
+                : scan.method === "party"
+                  ? "● " + t("Equipo", "Party")
+                  : scan.method === "names"
+                    ? "● OCR"
+                    : "● 2D"
               : t("Leer", "Scan")}
           </button>
         ) : (
@@ -205,12 +204,14 @@ function App() {
               >
                 <h2>
                   {role[i]}
-                  {live && i === 0 && manualPlayer ? " · M" : ""}
+                  {live && manual[i] ? " · M" : ""}
                 </h2>
                 <span>
                   {scan.stale
                     ? t("Sin señal", "No signal")
-                    : t("Buscando…", "Scanning…")}
+                    : scan.method === "ai" && scan.sources[i] === "—"
+                      ? t("Sin identificar", "Unidentified")
+                      : t("Buscando…", "Scanning…")}
                 </span>
                 <span>{t("Calibrar", "Calibrate")} ›</span>
               </button>
@@ -225,7 +226,7 @@ function App() {
             >
               <h2>
                 {role[i]}
-                {live && i === 0 && manualPlayer ? " · M" : ""}
+                {live && manual[i] ? " · M" : ""}
               </h2>
               <LocalSprite
                 asset={art.pack.get(id)}
@@ -392,15 +393,10 @@ function App() {
             )}
             {live && screen === "switch" && (
               <div className="liveHint">
-                {side === 1 ? (
-                  t(
-                    "Elegir el rival detiene la captura.",
-                    "Choosing the opponent stops capture.",
-                  )
-                ) : manualPlayer ? (
+                {manual[side] ? (
                   <button
                     onClick={() => {
-                      pin(0);
+                      pin((old) => old.map((v, j) => (j === side ? 0 : v)));
                       home();
                     }}
                   >
@@ -411,8 +407,8 @@ function App() {
                   </button>
                 ) : (
                   t(
-                    "Fija tu Pokémon. El rival seguirá en automático.",
-                    "Pin your Pokémon. Opponent stays automatic.",
+                    "Fija solo este lado. El otro mantiene su modo.",
+                    "Pin this side only. The other keeps its mode.",
                   )
                 )}
               </div>
@@ -549,8 +545,8 @@ function App() {
             {live && (
               <p>
                 {t(
-                  "Elegir un rival manual detiene la captura.",
-                  "Selecting a manual opponent stops capture.",
+                  "Elige un lado para fijarlo sin detener la captura.",
+                  "Pin either side without stopping capture.",
                 )}
               </p>
             )}

@@ -1,18 +1,28 @@
-# PokeHelper · 0.11.0
+# PokeHelper · 0.12.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
 ## Descargas · Downloads
 
-**[Descargar APK para Android](https://github.com/lealk0/pokehelper/releases/latest/download/PokeHelper-demo.apk)** · [Todas las versiones y SHA-256](https://github.com/lealk0/pokehelper/releases) · [Probar en el navegador](https://pokehelper-ten.vercel.app)
+**[Descargar APK para AYN](https://github.com/lealk0/pokehelper/releases/latest/download/PokeHelper-AYN.apk)** · **[Descargar APK universal](https://github.com/lealk0/pokehelper/releases/latest/download/PokeHelper-demo.apk)** · [Todas las versiones y SHA-256](https://github.com/lealk0/pokehelper/releases) · [Probar en el navegador](https://pokehelper-ten.vercel.app)
 
 ### Instalar en la AYN Thor
 
-1. Abre este README en el navegador de la consola y pulsa **Descargar APK para Android**. El archivo se llama `PokeHelper-demo.apk`.
+1. Abre este README en el navegador de la consola y pulsa **Descargar APK para AYN**. El archivo se llama `PokeHelper-AYN.apk`.
 2. Ábrelo desde Descargas. Si Android pide autorización, permite temporalmente la instalación desde esa aplicación, vuelve y pulsa **Instalar**. Puedes retirar el permiso después en Ajustes → Aplicaciones → Acceso especial → Instalar aplicaciones desconocidas.
 3. Abre PokeHelper desde el lanzador de la pantalla inferior. Prueba **Cambiar → Rival** para seleccionar otra especie. El APK incluye un detector experimental. La versión web sigue siendo manual.
 
 Es una compilación de prueba con firma temporal. Si una futura actualización muestra un conflicto de firma, desinstalar la demo anterior borra las preferencias locales. No hace falta root. Usa el APK de este repositorio y mantén Play Protect activo.
+
+## IA automática · Android
+
+Abre un combate individual y toca **Leer → IA automática**. Autoriza compartir la pantalla del juego, comprueba las zonas y pulsa **Iniciar detección**. Las zonas iniciales suponen un juego 4:3 centrado como en Añil. Para otro diseño, elige Tú o Rival y arrastra de esquina a esquina. La calibración se conserva por perfil y proporción de pantalla, separada de los métodos anteriores. **Otros modos** permite elegir Nombres, Mixto y los demás métodos desde la vista previa.
+
+PokeVision 1025 v2 reconoce la especie por el sprite de espalda del jugador y el frontal del rival, sin apodos ni muestras manuales. El modelo se ejecuta en el dispositivo. Requiere dos lecturas coincidentes. Si no se confirma una especie, aparecerá Sin identificar después de una pausa breve. Con **Cambiar** puedes fijar un lado (M) y mantener el otro en automático. Para soltarlo, vuelve a Cambiar y selecciona Volver a detección automática.
+
+La adaptación para Android usa ONNX Runtime, vectores de referencia y puntos SIFT de OpenCV con un máximo de 80 candidatos por lado. Se omite la búsqueda exhaustiva de contornos del prototipo de escritorio para reducir el cómputo. Las formas, los efectos y los recortes pueden inducir errores. No se mide aquí el rendimiento en una AYN real. El APK de AYN es ARM64. Para otras arquitecturas utiliza el universal.
+
+Referencias del modelo de reconocimiento de uso experimental y no comercial: Pokémon Showdown (https://play.pokemonshowdown.com/sprites/), proyectos de sprites de Smogon y Generation 9 Resource Pack v3.3.8 de Pokémon Essentials (https://eeveeexpo.com/resources/1101/). Los créditos de SpriteCollab para las animaciones de la interfaz están en Ajustes. Se incluyen pesos y descriptores numéricos. Las capturas de prueba no se distribuyen.
 
 ## Nuzlocke · Equipo (Pokémon Añil)
 
@@ -38,13 +48,13 @@ El escáner de equipo solo procesa los seis apodos. También puedes escribirlos 
 
 El detector visual compara referencias enseñadas localmente. La colección de sprites de la interfaz es ilustrativa y no funciona como modelo universal para otros estilos. Cuando falta una referencia o hay ambigüedad, el modo visual indica que está buscando. El perfil de pantalla y el de datos son independientes. Sin reconocimiento de combates dobles ni modelado 3D. Los efectos, las sombras, los fondos detallados, las animaciones, la escala y los cambios de estilo pueden afectar al resultado.
 
-La captura se procesa en memoria y termina al ocultar la app o seleccionar al rival manualmente. Solo se persisten las áreas, las preferencias y los patrones que guardas expresamente. No hay detección automática de menús. Evita mostrar información privada. La precisión en hardware real no está medida.
+La captura se procesa en memoria y termina al ocultar la app o pulsar Detener. Solo se persisten las áreas, las preferencias y los patrones que guardas expresamente. No hay detección automática de menús. Evita mostrar información privada. La precisión en hardware real no está medida.
 
 ### Cambios de rival en directo
 
 Para Pokémon Añil prueba **Nuzlocke** o **Nombres**. Ajusta **Rival · Nombre** sobre el nombre, dejando fuera nivel, PS e iconos. Inicia la detección una sola vez. Mientras PokeHelper siga visible, la tarjeta y los detalles abiertos desde el combate siguen al rival. Las fichas abiertas desde la Pokédex permanecen en la especie consultada.
 
-Con la captura activa, **Cambiar → Tu Pokémon** fija tu especie (M) sin detener la lectura del rival. **Cambiar → Tu Pokémon → Volver a detección automática** quita la selección fija. Al elegir manualmente al rival se sale de la captura. En modo Sprites solo se reconocen las especies enseñadas para ese lado y perfil.
+Con la captura activa, **Cambiar → Tu Pokémon** fija tu especie (M) sin detener la lectura del rival. **Cambiar → Tu Pokémon → Volver a detección automática** quita la selección fija. También puedes fijar al rival y devolverlo al modo automático de forma independiente. En modo Sprites solo se reconocen las especies enseñadas para ese lado y perfil.
 
 El lector comprueba cambios visuales cada 100 ms como máximo cuando recibe fotogramas. Al detectar cambios acelera las lecturas de ese lado. Las áreas estables se vuelven a leer tras 650 ms. La interfaz consulta los resultados cada 75 ms y requiere dos lecturas distintas coincidentes. Estos intervalos internos no garantizan una latencia en la consola. Una lectura aislada no borra la ficha. Se mantiene hasta dos segundos desde la última coincidencia y cambia directamente al confirmar otra especie. Sin fotogramas recientes, el resultado caduca.
 

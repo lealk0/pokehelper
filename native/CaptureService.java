@@ -83,6 +83,9 @@ public final class CaptureService extends Service {
     private MediaProjection projection;
     private TextRecognizer recognizer;
     private Bitmap frame;
+    private PokeVision vision;
+    private int[] argb=new int[0];
+    private byte[] rgbCrop=new byte[0];
     private ScanClock[] clocks;
     private float[] current;
     private boolean scheduled;
@@ -149,6 +152,7 @@ public final class CaptureService extends Service {
                 }
                 next=now+ScanClock.PROBE_MS;
                 mask=(int)config[16];
+                if((mask&16)!=0)next=now+260;
                 rival=clocks[1].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&2)!=0?4:12,now);
                 mine=clocks[0].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&1)!=0?0:8,now);
                 if(!rival&&!mine)return;
@@ -165,9 +169,45 @@ public final class CaptureService extends Service {
                 sendPreview("data:image/jpeg;base64,"+Base64.encodeToString(buf.toByteArray(),Base64.NO_WRAP));return;
             }
             if(config==null)return;
+            if((mask&16)!=0){
+                try{
+                    if(vision==null){
+                        System.loadLibrary("opencv_java4");
+                        org.opencv.core.Core.setNumThreads(2);
+                        vision=new PokeVision(name->getAssets().open(name));
+                    }
+                    if(rival)identify(config,1);
+                    if(mine)identify(config,0);
+                }catch(Exception|LinkageError failure){
+                    Log.e("PokeVision","Local inference failed",failure);
+                    main.post(()->finish("ai"));
+                }
+                return;
+            }
             if(rival)submit(config,mask,1);
             if(mine)submit(config,mask,0);
         }catch(RuntimeException ex){main.post(()->finish("frame"));}
+    }
+    private void identify(float[] config,int side) throws Exception {
+        if(closed||!active||config!=boxes)return;
+        int i=8+4*side;
+        int x=Math.round(width*config[i]),y=Math.round(height*config[i+1]);
+        int w=Math.round(width*config[i+2])-x,h=Math.round(height*config[i+3])-y;
+        int count=w*h;
+        if(argb.length<count){argb=new int[count];rgbCrop=new byte[3*count];}
+        frame.getPixels(argb,0,w,x,y,w,h);
+        for(int j=0,k=0;j<count;j++){
+            int c=argb[j];
+            rgbCrop[k++]=(byte)(c>>16);
+            rgbCrop[k++]=(byte)(c>>8);
+            rgbCrop[k++]=(byte)c;
+        }
+        org.opencv.core.Mat mat=new org.opencv.core.Mat(h,w,org.opencv.core.CvType.CV_8UC3);
+        try{
+            mat.put(0,0,rgbCrop,0,3*count);
+            int id=vision.classify(mat,side);
+            publish(config,side,Integer.toString(id),"",clocks[side]);
+        }finally{mat.release();}
     }
     private void submit(float[] config,int mask,int side){
         ScanClock clock=clocks[side];
@@ -221,6 +261,7 @@ public final class CaptureService extends Service {
         if(projection!=null){projection.unregisterCallback(callback);projection.stop();}
         if(reader!=null)reader.setOnImageAvailableListener(null,null);
         if(worker!=null)worker.post(()->{
+            if(vision!=null)vision.close();
             if(reader!=null)reader.close();
             if(recognizer!=null)recognizer.close();
             if(frame!=null)frame.recycle();

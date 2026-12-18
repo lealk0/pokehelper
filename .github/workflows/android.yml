@@ -34,14 +34,22 @@ jobs:
       - run: cd android && bash gradlew --no-daemon assembleDebug
       - name: Verify and package
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk PokeHelper-demo.apk
+          cp android/app/build/outputs/apk/debug/app-universal-debug.apk PokeHelper-demo.apk
+          cp android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk PokeHelper-AYN.apk
+          for apk in PokeHelper-AYN.apk PokeHelper-demo.apk; do
+            unzip -p "$apk" assets/PokeVision1025.onnx | cmp - native/models/PokeVision1025.onnx
+            unzip -p "$apk" assets/referencias.gz | cmp - native/models/referencias.gz
+            unzip -p "$apk" assets/partes.gz | cmp - native/models/partes.gz
+            "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify "$apk"
+          done
           "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --verbose PokeHelper-demo.apk
-          sha256sum PokeHelper-demo.apk > SHA256SUMS.txt
+          sha256sum PokeHelper-demo.apk PokeHelper-AYN.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: PokeHelper-Android
           path: |
             PokeHelper-demo.apk
+            PokeHelper-AYN.apk
             SHA256SUMS.txt
   publish:
     needs: build
@@ -59,4 +67,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.11.0 · Equipo por apodos sin recortar sprites. Detección estable ante lecturas intermitentes. Puedes fijar tu Pokémon sin detener al rival. Detector experimental. Nombres, Nuzlocke, Mixto y Sprites · 1025 sprites integrados, incluidos 37 retratos animados. Créditos de PMD SpriteCollab en Ajustes. Uso no comercial. APK de depuración con firma temporal. Una nueva compilación puede requerir desinstalar la anterior y perder los ajustes locales." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.12.0 · IA automática para 1.025 especies. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest

@@ -55,7 +55,7 @@ public class BattleCapture extends Plugin {
                 throw new IllegalArgumentException();
             String mode=call.getString("method","names");
             // Bits 0,1 select OCR, bits 2,3 select sprite crops.
-            boxes[16]=mode.equals("sprites")?12:mode.equals("hybrid")?15:mode.equals("nuzlocke")?6:3;
+            boxes[16]=mode.equals("ai")?28:mode.equals("sprites")?12:mode.equals("hybrid")?15:mode.equals("nuzlocke")?6:3;
             CaptureService.configure(boxes);
             call.resolve();
         } catch(Exception ex){call.reject("coords");}

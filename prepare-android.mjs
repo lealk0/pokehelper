@@ -33,8 +33,8 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 11")
-    .replace(/versionName "[^"]+"/, 'versionName "0.11.0"'),
+    .replace(/versionCode \d+/, "versionCode 12")
+    .replace(/versionName "[^"]+"/, 'versionName "0.12.0"'),
 );
 
 const pkg = base + "java/io/github/lealk0/pokehelper/demo/";
@@ -43,6 +43,7 @@ for (const name of [
   "BattleCapture",
   "CaptureService",
   "ScanClock",
+  "PokeVision",
   "TeamReader",
 ])
   writeFileSync(pkg + name + ".java", readFileSync("native/" + name + ".java"));
@@ -69,4 +70,27 @@ if (!build.includes("com.google.mlkit:text-recognition:"))
     build +
       '\ndependencies { implementation "com.google.mlkit:text-recognition:16.0.1" }\n',
   );
+if (!readFileSync(gradle, "utf8").includes("onnxruntime-android:")) {
+  writeFileSync(
+    gradle,
+    readFileSync(gradle, "utf8") +
+      `
+dependencies {
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.22.0"
+    implementation "org.opencv:opencv:4.12.0"
+}
+android {
+    sourceSets.main.assets.srcDir "../../native/models"
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a", "armeabi-v7a", "x86_64", "x86"
+            universalApk true
+        }
+    }
+}
+`,
+  );
+}
 cap("sync");

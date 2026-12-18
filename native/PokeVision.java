@@ -1,0 +1,275 @@
+package io.github.lealk0.pokehelper.demo;
+
+import ai.onnxruntime.*;
+import java.io.*;
+import java.nio.FloatBuffer;
+import java.util.*;
+import java.util.zip.GZIPInputStream;
+import org.opencv.core.*;
+import org.opencv.features2d.SIFT;
+import org.opencv.imgproc.Imgproc;
+
+/** All inference is local and serialized on CaptureService's worker. */
+final class PokeVision implements AutoCloseable {
+    interface Assets { InputStream open(String file) throws IOException; }
+    static final int N=1025;
+    private final OrtEnvironment env=OrtEnvironment.getEnvironment();
+    private final OrtSession session;
+    private final SIFT sift=SIFT.create(0,3,.025,12,1.3);
+    private final Table refs,parts;
+    private final Mat vectors=new Mat(),empty=new Mat();
+    private static final class Table {
+        final int[] start=new int[2*N+1];
+        final byte[] xy,features;
+        final float[] norm;
+        Table(InputStream stream,int size,int count) throws IOException {
+            try(DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(stream)))) {
+                if(in.readInt()!=2*N || in.readInt()!=count)throw new IOException("PokeVision index");
+                for(int i=1;i<start.length;i++)start[i]=start[i-1]+in.readInt();
+                if(start[2*N]!=count)throw new IOException("Invalid feature count");
+                xy=new byte[size==64?2*count:0];in.readFully(xy);
+                features=new byte[count*size];in.readFully(features);
+                norm=new float[count];
+                for(int i=0,p=0;i<count;i++){
+                    int sq=0;
+                    for(int k=0;k<size;k++){
+                        int f=features[p++];if(size==64)f&=255;
+                        sq+=f*f;
+                    }
+                    norm[i]=(float)(1/Math.sqrt(Math.max(1,sq)));
+                }
+            }
+        }
+    }
+
+    PokeVision(Assets files) throws IOException,OrtException {
+        refs=new Table(files.open("referencias.gz"),256,5110);
+        parts=new Table(files.open("partes.gz"),64,136350);
+        try(InputStream in=files.open("PokeVision1025.onnx");
+            OrtSession.SessionOptions options=new OrtSession.SessionOptions()){
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            byte[] block=new byte[65536];int n;
+            while((n=in.read(block))!=-1)bytes.write(block,0,n);
+            options.setIntraOpNumThreads(2);options.setInterOpNumThreads(1);
+            session=env.createSession(bytes.toByteArray(),options);
+        }
+        float[] v=new float[refs.features.length];
+        for(int i=0;i<v.length;i++)v[i]=refs.features[i]*refs.norm[i/256];
+        vectors.create(5110,256,CvType.CV_32F);vectors.put(0,0,v);
+    }
+    @Override public void close(){
+        vectors.release();empty.release();sift.clear();
+        try{session.close();}catch(OrtException ignored){}
+    }
+
+    // Windows relative to the first rectangle. The user may redraw that rectangle.
+    private static final double[][] BACK={{0,0,1,1},{.076,.046,.928,1},{.123,.096,.907,.989}};
+    private static final double[][] FRONT={{0,0,1,1},{.105,.055,.882,.917},{.231,.150,.808,.841},{.269,.175,.718,.850},{.12,.08,.655,.83}};
+    private static Mat crop(Mat src,double[] r){
+        return src.submat((int)(r[1]*src.rows()),(int)(r[3]*src.rows()),(int)(r[0]*src.cols()),(int)(r[2]*src.cols()));
+    }
+    private static void resize(Mat src,Mat dst,int w,int h){
+        Imgproc.resize(src,dst,new Size(w,h),0,0,src.cols()>w?Imgproc.INTER_AREA:Imgproc.INTER_LINEAR);
+    }
+    private float[][] infer(List<Mat> images,int side) throws OrtException {
+        int n=images.size(),off=side*N;
+        float[] input=new float[n*3072];byte[] pixels=new byte[3072];
+        Mat small=new Mat(),embed=new Mat(),sim=new Mat();
+        try{
+            for(int j=0;j<n;j++){
+                resize(images.get(j),small,32,32);
+                small.get(0,0,pixels);
+                for(int k=0;k<1024;k++)for(int c=0;c<3;c++)
+                    input[j*3072+1024*c+k]=(pixels[3*k+c]&255)/127.5f-1;
+            }
+            try(OnnxTensor x=OnnxTensor.createTensor(env,FloatBuffer.wrap(input),new long[]{n,3,32,32});
+                OrtSession.Result outputs=session.run(Collections.singletonMap("rgb",x))){
+                float[][] logits=(float[][])outputs.get(0).getValue();
+                float[][] features=(float[][])outputs.get(1).getValue();
+                embed.create(n,256,CvType.CV_32F);
+                for(int j=0;j<n;j++)embed.put(j,0,features[j]);
+                Core.gemm(embed,vectors,1,empty,0,sim,Core.GEMM_2_T);
+                float[] row=new float[5110];
+                float[][] result=new float[n][N];
+                for(int j=0;j<n;j++){
+                    sim.get(j,0,row);
+                    for(int i=0;i<N;i++){
+                        float best=-1;
+                        for(int k=refs.start[off+i];k<refs.start[off+i+1];k++)best=Math.max(best,row[k]);
+                        result[j][i]=Math.max(.72f*logits[j][off+i]/32+.28f*best,1.38f*best-.49f);
+                    }
+                }
+                return result;
+            }
+        }finally{small.release();embed.release();sim.release();}
+    }
+    private static int decide(float[] scores){
+        int id=0;float a=-1,b=-1;
+        for(int i=0;i<N;i++){
+            float s=scores[i];
+            if(s>a){b=a;a=s;id=i+1;}else b=Math.max(b,s);
+        }
+        return a>=.43f && a-b>=.045f?id:0;
+    }
+
+    // Match local features only among plausible classes. Mutual matches must
+    // agree on sprite orientation and displacement before increasing a score.
+    private float verify(float[] similarities,int q,int stride,int base,int first,int count,KeyPoint[] points){
+        int[] choice=new int[count],reverse=new int[q];
+        float[] max=new float[count];
+        for(int i=0;i<q;i++){
+            int p=i*stride+base;
+            for(int j=0;j<count;j++){
+                float v=similarities[p+j];
+                if(v>max[j]){max[j]=v;choice[j]=i;}
+                if(v>similarities[p+reverse[i]])reverse[i]=j;
+            }
+        }
+        int[] matches=new int[count];int n=0;
+        for(int j=0;j<count;j++)if(max[j]>.855 && reverse[choice[j]]==j)matches[n++]=j;
+        if(n<3)return 0;
+        float best=0;
+        for(int i=0;i<n;i++){
+            int u=matches[i],a=2*(first+u);
+            Point origin=points[choice[u]].pt;
+            double[] scales=new double[n];int len=0;
+            for(int j=0;j<n;j++){
+                int v=matches[j],b=2*(first+v);
+                Point p=points[choice[v]].pt;
+                double dx=p.x-origin.x,dy=p.y-origin.y;
+                int x=(parts.xy[b]&255)-(parts.xy[a]&255),y=(parts.xy[b+1]&255)-(parts.xy[a+1]&255);
+                double dist=x*x+y*y;
+                if(dist<=36)continue;
+                double k=(dx*x+dy*y)/dist;
+                if(k<=.33||k>=1.65)continue;
+                dx-=k*x;dy-=k*y;
+                if(dx*dx+dy*dy<21)scales[len++]=k;
+            }
+            if(len<2)continue;
+            Arrays.sort(scales,0,len);
+            double scale=(scales[(len-1)/2]+scales[len/2])*.5;
+            int votes=0;float sum=0;
+            for(int j=0;j<n;j++){
+                int v=matches[j],b=2*(first+v);
+                Point p=points[choice[v]].pt;
+                double dx=p.x-origin.x-scale*((parts.xy[b]&255)-(parts.xy[a]&255));
+                double dy=p.y-origin.y-scale*((parts.xy[b+1]&255)-(parts.xy[a+1]&255));
+                if(dx*dx+dy*dy<49){sum+=(max[v]-.84f)*10;votes++;}
+            }
+            if(votes>=3)best=Math.max(sum,best);
+        }
+        return best;
+    }
+    private int local(Mat image,int side,float[] score,float[] support){
+        Mat small=new Mat(),gray=new Mat(),d=new Mat(),q=new Mat(),r=new Mat(),product=new Mat();
+        MatOfKeyPoint detected=new MatOfKeyPoint();
+        try{
+            double ratio=166.0/Math.max(image.cols(),image.rows());
+            resize(image,small,Math.max(2,(int)Math.round(image.cols()*ratio)),Math.max(2,(int)Math.round(image.rows()*ratio)));
+            Imgproc.cvtColor(small,gray,Imgproc.COLOR_RGB2GRAY);
+            sift.detect(gray,detected);
+            KeyPoint[] points=detected.toArray();
+            Arrays.sort(points,(a,b)->Float.compare(b.response,a.response));
+            boolean[] used=new boolean[32*32];int n=0;
+            for(KeyPoint p:points){
+                if(p.size<3||p.size>23)continue;
+                int k=(int)(p.pt.y/6)*32+(int)(p.pt.x/6);
+                if(used[k])continue;
+                used[k]=true;p.angle=0;points[n++]=p;
+                if(n==150)break;
+            }
+            if(n<4)return n;
+            points=Arrays.copyOf(points,n);
+            detected.fromArray(points);sift.compute(gray,detected,d);
+            float[] raw=new float[n*128],compressed=new float[n*64];
+            d.get(0,0,raw);
+            for(int i=0;i<n;i++){
+                double sum=0;
+                for(int j=i*64;j<(i+1)*64;j++){
+                    float v=(float)Math.rint(12*Math.sqrt(raw[2*j]+raw[2*j+1]));
+                    sum+=v*v;compressed[j]=v;
+                }
+                float inv=(float)(1/Math.sqrt(Math.max(1,sum)));
+                for(int j=i*64;j<(i+1)*64;j++)compressed[j]*=inv;
+            }
+            Integer[] order=new Integer[N];for(int i=0;i<N;i++)order[i]=i;
+            Arrays.sort(order,(a,b)->Float.compare(score[b],score[a]));
+            int length=0;
+            for(int i=0;i<80;i++){int id=order[i]+side*N;length+=parts.start[id+1]-parts.start[id];}
+            float[] bank=new float[length*64];
+            int offset=0;
+            for(int i=0;i<80;i++){
+                int id=order[i]+side*N;
+                for(int k=parts.start[id];k<parts.start[id+1];k++)
+                    for(int j=0;j<64;j++)bank[offset++]=(parts.features[k*64+j]&255)*parts.norm[k];
+            }
+            q.create(n,64,CvType.CV_32F);q.put(0,0,compressed);
+            r.create(length,64,CvType.CV_32F);r.put(0,0,bank);
+            Core.gemm(q,r,1,empty,0,product,Core.GEMM_2_T);
+            float[] sim=new float[n*length];product.get(0,0,sim);
+            offset=0;
+            for(int i=0;i<80;i++){
+                int id=order[i]+side*N,k=parts.start[id],size=parts.start[id+1]-k;
+                if(size>2)support[order[i]]=verify(sim,n,length,offset,k,size,points);
+                offset+=size;
+            }
+            return n;
+        }finally{
+            small.release();gray.release();d.release();q.release();r.release();product.release();detected.release();
+        }
+    }
+    private int retry(Mat image,float[] scores,float[] support)throws OrtException {
+        List<Mat> list=new ArrayList<>();
+        try{
+            for(double pad:new double[]{.05,.17,.27})for(double y:new double[]{0,.14,.23})for(double end:new double[]{.89,1}){
+                Mat clip=crop(image,new double[]{0,y,1,end}),out=new Mat();
+                list.add(out);
+                try{
+                    Core.copyMakeBorder(clip,out,0,(int)(image.rows()*.15),(int)(image.cols()*pad),0,Core.BORDER_CONSTANT,Scalar.all(135));
+                    Imgproc.rectangle(out,new Point(0,(.64-y)*image.rows()),new Point((.37+pad)*image.cols(),out.rows()),Scalar.all(135),-1);
+                }finally{clip.release();}
+            }
+            float[][] views=infer(list,0);
+            for(int i=0;i<N;i++){
+                float a=-1,b=-1,c=-1;
+                for(float[] row:views){float z=row[i];if(z>a){c=b;b=a;a=z;}else if(z>b){c=b;b=z;}else c=Math.max(z,c);}
+                scores[i]=.32f*scores[i]+.68f*(a+b+c)/3+.05f*Math.min(3,Math.max(0,support[i]-1.25f));
+            }
+            int id=decide(scores);
+            return id>0&&support[id-1]>=2.1?id:0;
+        }finally{for(Mat v:list)v.release();}
+    }
+    int classify(Mat image,int side)throws OrtException{
+        if(image.cols()<24||image.rows()<24)return 0;
+        List<Mat> views=new ArrayList<>();
+        try{
+            for(double[] rect:side==0?BACK:FRONT)views.add(crop(image,rect));
+            float[][] values=infer(views,side);
+            float[] scores=new float[N],support=new float[N];
+            for(int i=0;i<N;i++){
+                float max=-1,sum=0;
+                for(float[] row:values){max=Math.max(row[i],max);sum+=row[i];}
+                scores[i]=.67f*max+.33f*sum/values.length;
+            }
+            int count=local(image,side,scores,support);
+            float max=-1;
+            for(int i=0;i<N;i++){
+                scores[i]+=.085f*Math.min(8,Math.max(0,support[i]-4));
+                max=Math.max(max,scores[i]);
+            }
+            if(count<15&&max<.60)return 0;
+            int result=decide(scores);
+            if(result!=0 || max<=.31)return result;
+            if(side==0)return retry(image,scores,support);
+            // A small or moving opponent may occupy only the center of the window.
+            for(int j:new int[]{2,4}){
+                float[] votes=new float[N];
+                local(views.get(j),1,scores,votes);
+                for(int i=0;i<N;i++)votes[i]=scores[i]+.085f*Math.min(8,Math.max(0,votes[i]-4));
+                result=decide(votes);
+                if(result!=0)return result;
+            }
+            return 0;
+        }finally{for(Mat m:views)m.release();}
+    }
+}

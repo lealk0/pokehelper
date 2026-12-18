@@ -300,3 +300,22 @@ test("individual name and linked sprite editing preserve unrelated crops", () =>
     assert.ok(x >= 0 && x < r && r <= 1 && y >= 0 && y < b && b <= 1);
   }
 });
+
+import {aiZones, aiSpecies} from "./src/vision.ts";
+test("AI uses only sprite crops and accepts IDs inside the national dex",()=>{
+  for(const side of [0,1]){
+    assert.ok(visual("ai",side));
+    assert.equal(textual("ai",side),false);
+    assert.equal(resolveSide("ai",side,25,975),975);
+  }
+  for(const bad of ["","Swalot","0","1026","3.2","-1"])assert.equal(aiSpecies(bad),0)
+  assert.equal(aiSpecies("1025"),1025)
+});
+test("AI zones fit a centered 4:3 viewport and keep sides separate",()=>{
+  for(const [w,h] of [[1920,1080],[640,480],[1280,800]]){
+    const [a,b]=aiZones(w,h);
+    assert.ok(a[2]<b[0]&&a[1]>b[1]);
+    assert.ok([...a,...b].every(v=>v>=0&&v<=1))
+    assert.ok(Math.abs(w*a[0]-Math.max(0,(w-4*h/3)/2))<.01)
+  }
+});

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
+  aiZones,
+  aiSpecies,
   compile,
   relativeMasks,
   signature,
@@ -57,7 +59,14 @@ const defaults = [
   [0.54, 0.03, 0.92, 0.47],
 ];
 const builtin = ["Pokémon Añil", "GB / GBC", "GBA", "DS"];
-const methods: Method[] = ["names", "party", "nuzlocke", "hybrid", "sprites"];
+const methods: Method[] = [
+  "names",
+  "party",
+  "nuzlocke",
+  "hybrid",
+  "sprites",
+  "ai",
+];
 function layout(saved: Profiles, name: string) {
   const old = saved[name];
   return defaults.map((v, i) => old?.[i] || v);
@@ -86,7 +95,16 @@ export function useScanner() {
   const [teams, store] = useState(readTeams);
   const [saved, save] = useState(profiles);
   const [name, rename] = useState(current);
-  const [boxes, mark] = useState(() => layout(saved, name));
+  const [normalBoxes, normalMark] = useState(() => layout(saved, name));
+  const [ratio, setRatio] = useState(16 / 9);
+  const [aiLayouts, saveAi] = useState<Profiles>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("ph.aiLayouts") || "{}") || {};
+    } catch {
+      return {};
+    }
+  });
+
   const [library, write] = useState(getLibrary);
   const key = name.trim();
   const team = React.useMemo(() => teams[key] || emptyTeam(), [key, teams]);
@@ -105,12 +123,35 @@ export function useScanner() {
   const [exclusions, exclude] = useState<Box[][]>(
     () => library[key]?.exclusions ?? [[], []],
   );
+  const [method, chooseMethod] = useState<Method>(
+    library[key]?.method || "names",
+  );
+  const aiKey = JSON.stringify([key, Math.round(ratio * 100)]);
+  const boxes = React.useMemo(
+    () =>
+      method === "ai"
+        ? [
+            ...normalBoxes.slice(0, 2),
+            ...(aiLayouts[aiKey] || aiZones(ratio, 1)),
+          ]
+        : normalBoxes,
+    [method, aiLayouts, aiKey, ratio, normalBoxes],
+  );
+  function mark(value: Box[]) {
+    if (method === "ai")
+      saveAi((prev) => ({ ...prev, [aiKey]: value.slice(2) }));
+    else normalMark(value);
+  }
+  function autoZones() {
+    saveAi((prev) => {
+      const next = { ...prev };
+      delete next[aiKey];
+      return next;
+    });
+  }
   const masks = React.useMemo(
     () => [0, 1].map((i) => relativeMasks(boxes[i + 2], exclusions[i])),
     [boxes, exclusions],
-  );
-  const [method, chooseMethod] = useState<Method>(
-    library[key]?.method || "names",
   );
   const detect = React.useMemo(() => compile(samples), [samples]);
   const [sources, source] = useState(["", ""]);
@@ -131,7 +172,7 @@ export function useScanner() {
   function chooseProfile(v: string) {
     rename(v);
     exclude(library[v]?.exclusions ?? [[], []]);
-    mark(layout(saved, v));
+    normalMark(layout(saved, v));
     chooseMethod(library[v]?.method || "names");
   }
 
@@ -186,7 +227,7 @@ export function useScanner() {
   async function apply() {
     const key = name.trim();
     if (!key || !img) return;
-    const next = { ...saved, [key]: boxes };
+    const next = { ...saved, [key]: normalBoxes };
     try {
       await bridge.configure({ coords: boxes.flat(), method });
       persist(samples);
@@ -196,6 +237,8 @@ export function useScanner() {
       photo("");
       set("live");
       try {
+        if (method === "ai")
+          localStorage.setItem("ph.aiLayouts", JSON.stringify(aiLayouts));
         localStorage.setItem("ph.regions", JSON.stringify(next));
         localStorage.setItem("ph.layout", key);
       } catch {}
@@ -237,6 +280,12 @@ export function useScanner() {
             if (revision <= last.current[i]) return null;
             last.current[i] = revision;
             expired.current[i] = false;
+            if (method === "ai") {
+              const id = aiSpecies(text[i]);
+              text[i] = "";
+              from[i] = id ? "IA" : "—";
+              return id;
+            }
             const useAlias = method === "party" && i === 0;
             const ocr = useAlias
               ? nicknameID(team.members, text[i])
@@ -288,6 +337,8 @@ export function useScanner() {
   }, [mode, method, detect, masks, team]);
   return {
     mode,
+    autoZones,
+    setRatio,
     team,
     saveTeam,
     method,
@@ -358,7 +409,9 @@ export function Scanner({
     t("Espalda + OCR", "Back sprite + OCR"),
     t("Mixto", "Hybrid"),
     "Sprites",
+    t("IA automática", "Automatic AI"),
   ];
+  const ai = s.method === "ai";
   const slots = [0, 1, 2, 3].filter((i) =>
     i < 2 ? textual(s.method, i) : visual(s.method, i - 2),
   );
@@ -458,17 +511,22 @@ export function Scanner({
         <>
           {s.error && (
             <p role="alert">
-              {s.error === "permission"
+              {s.error === "ai"
                 ? t(
-                    "Sin permiso de captura. Vuelve a intentarlo.",
-                    "Capture not allowed. Try again.",
+                    "Error al cargar PokeVision. Reinicia la captura o elige Nombres.",
+                    "PokeVision could not start. Restart capture or choose Names.",
                   )
-                : s.error === "stopped"
-                  ? t("Captura detenida.", "Capture stopped.")
-                  : t(
-                      "Error de captura o lectura. Reinicia el escáner.",
-                      "Capture or OCR failed. Restart scanning.",
-                    )}{" "}
+                : s.error === "permission"
+                  ? t(
+                      "Sin permiso de captura. Vuelve a intentarlo.",
+                      "Capture not allowed. Try again.",
+                    )
+                  : s.error === "stopped"
+                    ? t("Captura detenida.", "Capture stopped.")
+                    : t(
+                        "Error de captura o lectura. Reinicia el escáner.",
+                        "Capture or OCR failed. Restart scanning.",
+                      )}{" "}
               ({s.error})
             </p>
           )}
@@ -484,8 +542,21 @@ export function Scanner({
               "Frames stay in memory. Regions, visual patterns and confirmed nicknames are stored locally. Avoid showing private information.",
             )}
           </p>
-          <button className="primary" onClick={s.start}>
-            {t("Iniciar captura", "Start capture")}
+          <button
+            className="primary"
+            onClick={() => {
+              s.chooseMethod("ai");
+              setParty(false);
+              returnToBattle(false);
+              draw(false);
+              selectArea(2);
+              s.start();
+            }}
+          >
+            {t("IA automática", "Automatic AI")}
+          </button>
+          <button onClick={s.start}>
+            {t("Otros modos", "Other modes")}
           </button>
           <button
             onClick={() => {
@@ -553,6 +624,7 @@ export function Scanner({
                   const v = e.target.value;
                   s.chooseProfile(v);
                   if (party) s.chooseMethod("party");
+                  else if (ai) s.chooseMethod("ai");
                   returnToBattle(false);
                   draw(false);
                   selectArea(0);
@@ -675,16 +747,26 @@ export function Scanner({
                                   "Your sprite and rival’s name first. Other method as fallback.",
                                 )
                               : null}
-                        {target < 2
+                        {ai
                           ? t(
-                              " Marca solo el nombre, sin nivel ni PS.",
-                              " Frame only the name, excluding level and HP.",
+                              "Solo sprites · 1.025 especies. Abre un combate individual. Si hace falta, elige un lado y dibuja su zona.",
+                              "Sprites only · 1,025 species. Open a single battle. If needed, choose a side and draw its region.",
                             )
-                          : t(
-                              " Rodea el sprite con un pequeño margen, sin texto. Enseña cada especie una vez.",
-                              " Frame the sprite with a small margin, excluding text. Teach each species once.",
-                            )}
+                          : target < 2
+                            ? t(
+                                " Marca solo el nombre, sin nivel ni PS.",
+                                " Frame only the name, excluding level and HP.",
+                              )
+                            : t(
+                                " Rodea el sprite con un pequeño margen, sin texto. Enseña cada especie una vez.",
+                                " Frame the sprite with a small margin, excluding text. Teach each species once.",
+                              )}
                       </p>
+                      {ai && (
+                        <button onClick={s.autoZones}>
+                          {t("Restaurar zonas de Añil", "Reset Añil regions")}
+                        </button>
+                      )}
                       <div className="zones">
                         {slots.map((i) => (
                           <button
@@ -703,7 +785,7 @@ export function Scanner({
                           </button>
                         ))}
                       </div>
-                      {target >= 2 && (
+                      {!ai && target >= 2 && (
                         <div className="mask-tools">
                           <button
                             disabled={ignored.length >= 4}
@@ -755,6 +837,12 @@ export function Scanner({
                         }}
                       >
                         <img
+                          onLoad={(e) =>
+                            s.setRatio(
+                              e.currentTarget.naturalWidth /
+                                e.currentTarget.naturalHeight,
+                            )
+                          }
                           ref={img}
                           draggable={false}
                           src={s.img}
@@ -778,7 +866,8 @@ export function Scanner({
                               />
                             ),
                         )}
-                        {target >= 2 &&
+                        {!ai &&
+                          target >= 2 &&
                           [...ignored, ...(draft ? [draft] : [])].map(
                             ([x, y, r, b], i) => (
                               <i
@@ -794,7 +883,7 @@ export function Scanner({
                             ),
                           )}
                       </div>
-                      {target >= 2 && (
+                      {!ai && target >= 2 && (
                         <div className="teach">
                           <input
                             type="search"
@@ -878,23 +967,25 @@ export function Scanner({
                           )}
                         </p>
                       )}
-                      {slots.some(
-                        (i) =>
-                          i >= 2 && !s.samples.some((v) => v.side === i - 2),
-                      ) && (
-                        <p>
-                          {t(
-                            "Faltan referencias de sprite. Enseña una especie por lado visual.",
-                            "Missing sprite references. Teach a species for each visual side.",
-                          )}
-                        </p>
-                      )}
+                      {!ai &&
+                        slots.some(
+                          (i) =>
+                            i >= 2 && !s.samples.some((v) => v.side === i - 2),
+                        ) && (
+                          <p>
+                            {t(
+                              "Faltan referencias de sprite. Enseña una especie por lado visual.",
+                              "Missing sprite references. Teach a species for each visual side.",
+                            )}
+                          </p>
+                        )}
                       <button
                         className="primary"
                         disabled={
                           !s.name.trim() ||
                           s.name.trim() in Object.prototype ||
-                          (s.method !== "hybrid" &&
+                          (!ai &&
+                            s.method !== "hybrid" &&
                             slots.some(
                               (i) =>
                                 i >= 2 &&
@@ -948,7 +1039,9 @@ export function Scanner({
           ) && (
             <button onClick={s.refresh}>
               {s.mode === "live"
-                ? t("Calibrar / enseñar", "Calibrate / teach")
+                ? ai
+                  ? t("Ajustar zonas", "Adjust regions")
+                  : t("Calibrar / enseñar", "Calibrate / teach")
                 : t("Actualizar", "Refresh")}
             </button>
           )}
