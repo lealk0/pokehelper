@@ -437,6 +437,12 @@ final class PokeVision implements AutoCloseable {
                 if(peak[k]>.46f){style=patterns.form;return patterns.species;}
             }
         }
+        // A compressed frame may lose the exact palette. Require a strong
+        // spatial correlation and never override another confirmed species.
+        if(id==0 && patterns.detailScore(image,side)>=.68){
+            if(side==0){style=10277;return 1024;} // Stellar shell
+            return 1005; // Roaring Moon, front
+        }
         if(id==741){
             Mat box=focus(image);
             try{style=plumage(box==null?image:box,false);}

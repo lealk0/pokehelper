@@ -445,6 +445,12 @@ test("pattern banks cover both views with valid geometry and form IDs", () => {
     }
     assert.equal(seen.size,1025);
   }
+  // RGB detail patches in player/opponent order.
+  for (let side=0;side<2;side++){
+    const patch=bytes.subarray(p,p+20*16*3);
+    assert.ok(new Set(patch).size>32);
+    p+=patch.length;
+  }
   assert.equal(p,bytes.length);
 });
 
@@ -465,4 +471,14 @@ test("only repeated Mega ties prompt and the answer expires on a switch", () => 
   assert.equal(resolveMega(r).id,6);
   r=advanceBattle(advanceBattle(r,MEGA_CHOICE,1500,0),MEGA_CHOICE,1700,0);
   assert.equal(resolveMega(r).id,0);
+});
+
+test("Stellar Terapagos and Roaring Moon have independent profiles", () => {
+  const stellar=forGame(dex[1023],8,0,10277);
+  assert.equal(stellar.formLabel,"Astral");
+  assert.equal(stellar.total,700);
+  assert.equal(forGame(dex[1023],8,1,10277).formLabel,"Stellar");
+  assert.equal(forGame(dex[1023],8,0,10276).total,600);
+  assert.equal(forGame(dex[1004],8,0,10277).formLabel,"");
+  assert.equal(forGame(dex[1004],8,0).total,590);
 });

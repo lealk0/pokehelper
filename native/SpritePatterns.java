@@ -64,10 +64,31 @@ final class SpritePatterns {
     int species,form,runnerSpecies,runnerForm;
     boolean flat;
     float best,second;
+    private final byte[][] detail=new byte[2][20*16*3];
     SpritePatterns(InputStream raw)throws IOException{
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(raw)))){
             banks=new Bank[]{new Bank(in),new Bank(in)};
+            for(byte[] d:detail)in.readFully(d);
         }
+    }
+    // Only after a miss. Local contrast survives interpolation and status tints
+    // even when individual colors no longer occupy a single histogram bin.
+    double detailScore(Mat image,int side){
+        Mat small=new Mat(),reference=new Mat(16,20,CvType.CV_8UC3),response=new Mat();
+        double best=0;
+        try{
+            reference.put(0,0,detail[side]);
+            double aspect=image.cols()/(double)image.rows();
+            if(aspect<.45 || aspect>2.5)return 0;
+            for(int h=20;h<=82;h=Math.round(h*1.12f)){
+                int w=(int)Math.round(h*aspect);
+                if(w<20)continue;
+                Imgproc.resize(image,small,new Size(w,h),0,0,Imgproc.INTER_AREA);
+                Imgproc.matchTemplate(small,reference,response,Imgproc.TM_CCOEFF_NORMED);
+                best=Math.max(best,Core.minMaxLoc(response).maxVal);
+            }
+            return best;
+        }finally{small.release();reference.release();response.release();}
     }
     void match(Mat src,int side){
         flat=false;species=form=runnerSpecies=runnerForm=0;best=second=0;

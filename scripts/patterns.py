@@ -1,4 +1,4 @@
-"""Build compact geometric descriptors from PokeVision/datos and the Goodra back view directory (Pillow + NumPy)."""
+"""Build compact geometric descriptors from PokeVision/datos and Generation 9 Pack references (Pillow + NumPy)."""
 import sys, json, struct, gzip
 from pathlib import Path
 import numpy as np
@@ -54,7 +54,48 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
                     items.append(descriptor(gif,706,10242))
             for name in ['Back-v-h','Back-v-s-h','Back-s-h']:
                 items.append(descriptor(Path(sys.argv[2])/(name+'.png'),706,10242))
+        # Generation 9 Pack, including optional backs and shiny palettes.
+        # Build a second geometry without the lower edge for large sprites
+        # partly hidden by menus. Keep every pose under its original form.
+        side='Back' if view=='espalda' else 'Front'
+        pack=Path(sys.argv[3])
+        for species in [*range(984,996),*range(1005,1011),*range(1020,1025)]:
+            folder=Path(sys.argv[1])/f'{species:04d}'/view
+            for static in sorted((folder/'estatico').glob('*.png')):
+                stem=static.stem
+                name={'terapagos-terastal':'TERAPAGOS_1','terapagos-stellar':'TERAPAGOS_2'}.get(stem,stem.upper())
+                form=mapping.get(stem,species)
+                for suffix in ['','-s','-v','-v-s']:
+                    f=pack/f'{name}-{side}{suffix}.png'
+                    if not f.exists() and '-v' in suffix: continue
+                    with Image.open(f) as raw:
+                        im=raw.convert('RGBA')
+                        im=im.crop(im.getbbox())
+                        factor=3 if side=='Back' and '-v' not in suffix else 2
+                        if all(k%factor==0 for k in im.size):
+                            im=im.resize(tuple(k//factor for k in im.size),Image.Resampling.NEAREST)
+                        items.append(descriptor(im,species,form))
+                        if species in (1005,1024):
+                            for top,bottom in [(0,.84),(.2,1)]:
+                                part=im.crop((0,round(im.height*top),im.width,round(im.height*bottom)))
+                                items.append(descriptor(part,species,form))
+                animation=folder/'animado'/(stem+'.gif')
+                if animation.exists():
+                    with Image.open(animation) as gif:
+                        for i in range(0,gif.n_frames,max(1,(gif.n_frames+5)//6)):
+                            gif.seek(i)
+                            items.append(descriptor(gif,species,form))
+        items=list(dict.fromkeys(bytes(item) for item in items if item))
         assert len(items)>1200
         out.write(struct.pack('>H',len(items)))
         for item in items:out.write(item)
         print(view,len(items))
+    # Central markings for compressed frames, independent of absolute colors.
+    for name,box in [('TERAPAGOS_2-Back',(.08,.30,.92,.85)),('ROARINGMOON-Front',(.13,.19,.87,.82))]:
+        with Image.open(pack/(name+'.png')) as f:
+            im=f.convert('RGBA')
+            im=im.crop(im.getbbox())
+            bg=Image.new('RGB',im.size,(128,128,128))
+            bg.paste(im,mask=im.getchannel('A'))
+            patch=bg.crop(tuple(round(x*n) for x,n in zip(box,im.size*2)))
+            out.write(patch.resize((20,16),Image.Resampling.BOX).tobytes())
