@@ -1,3 +1,4 @@
+import variants from "./variants.json" with { type: "json" };
 import national from "./national.json" with { type: "json" };
 import rules from "./rules.json" with { type: "json" };
 export const games = [
@@ -156,13 +157,35 @@ function evolution(s: Species, g: number, lang: number) {
   }
   return branch(root);
 }
+type Variant = [number, string, string, string, number[], number[], number[], number, number];
+const forms = variants as unknown as Record<number, Variant>;
+const dancerNames: Record<number, string[]> = {
+  8: ["Refinado", "Sensu"], 10: ["Apasionado", "Baile"],
+  13: ["Animado", "Pom-Pom"], 14: ["Plácido", "Pa’u"],
+};
+const bySpecies = new Map<number, number[]>();
+for (const [key, [id]] of Object.entries(forms)) {
+  const list = bySpecies.get(id) ?? [];
+  list.push(Number(key));
+  bySpecies.set(id, list);
+}
+bySpecies.set(741, [10, 13, 14, 8]);
+export function formOptions(id: number, lang: number) {
+  return (bySpecies.get(id) ?? []).map(key => ({
+    key, label: id === 741 ? dancerNames[key][lang] : lang ? forms[key][2] : forms[key][1],
+  }));
+}
 export function forGame(s: Species, game: number, lang = 0, style = 0) {
-  const fallback = s.gen > generation(game);
+  // Validate both keys: a pending species change can retain the previous form.
+  const variant = forms[style]?.[0] === s.id ? forms[style] : undefined;
+  const formLabel = variant ? (lang ? variant[2] : variant[1])
+    : s.id === 741 ? dancerNames[style]?.[lang] ?? "" : "";
+  const fallback = (variant ? 9 : s.gen) > generation(game);
   const g = fallback ? 9 : generation(game);
-  const stats = [...s.stats],
-    slots = [...s.slots];
+  const stats = [...(variant?.[4] ?? s.stats)],
+    slots = [...(variant?.[6] ?? s.slots)];
   const dancer = s.id === 741 && [8, 10, 13, 14].includes(style);
-  let ids = dancer ? [style, 3] : s.typeIds;
+  let ids = dancer ? [style, 3] : variant?.[5] ?? s.typeIds;
   // Revert changes from newest to oldest, including each record's final generation.
   for (const [until, field, index, value] of past[s.id] || []) {
     if (until < g) continue;
@@ -187,7 +210,10 @@ export function forGame(s: Species, game: number, lang = 0, style = 0) {
   return {
     ...s,
     name: localized(s, lang),
-    region: !lang && s.region === "Unova" ? "Teselia" : s.region,
+    formLabel,
+    region: variant?.[3] || (!lang && s.region === "Unova" ? "Teselia" : s.region),
+    size: variant && variant[7] && variant[8] ? variant[7]/10 + " m · " + variant[8]/10 + " kg" : s.size,
+    typeIds: ids, slots,
     stats,
     types: ids.map(element),
     fallback,
@@ -203,7 +229,7 @@ export function forGame(s: Species, game: number, lang = 0, style = 0) {
     weak: describe([2, 4]),
     resist: describe([0.25, 0.5]),
     immune: describe([0]),
-    line: evolution(s, g, lang),
+    line: variant ? "—" : evolution(s, g, lang),
   };
 }
 export function findSpecies(q: string) {

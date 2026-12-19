@@ -520,3 +520,7 @@ dialog:has(.scanner) {
 .scanner .boxTools .sprite{color:#ffcd52}
 .boxPreview{position:relative;height:44px;max-width:100%;overflow:hidden;margin:6px auto;background:#091528}
 .boxPreview img{position:absolute;max-width:none;image-rendering:pixelated}
+
+.formChoice { display:flex; gap:.6em; align-items:center; justify-content:center; margin:.6em auto; }
+.formChoice select { color:inherit; background:#17223c; border:1px solid #526587; border-radius:5px; max-width:65%; padding:.3em .55em; }
+.card small { white-space:normal; line-height:1.1; }

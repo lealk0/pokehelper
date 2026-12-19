@@ -9,7 +9,7 @@ import {
   dex,
   types,
   code,
-  forGame,
+  forGame, formOptions,
   color,
   findSpecies,
   games,
@@ -88,16 +88,27 @@ function App() {
     settings: t("Ajustes", "Settings"),
     detail: t("Detalles", "Details"),
   };
-  const lookup = (id: number, side: number) =>
-    forGame(dex[id - 1], game, lang,
-      side >= 0 && automatic(side) && scan.method === "ai"
-        ? scan.readings[side].form?.id : 0);
-  const following = live && screen === "detail" && follow >= 0;
+  // Two independent battle overrides and a temporary Pokédex selection.
+  const [overrides, setOverrides] = useState([-1, -1, -1]);
+  const correct = (slot: number, value: number) =>
+    setOverrides(old => old.map((v, i) => slot === i ? value : v));
+  useEffect(() => correct(0, -1), [ids[0], live, manual[0]]);
+  useEffect(() => correct(1, -1), [ids[1], live, manual[1]]);
+  const autoForm = (i: number) => i < 2 && automatic(i) && scan.method === "ai";
+  const lookup = (id: number, slot: number) => {
+    const choice = overrides[slot];
+    const style = choice >= 0 ? choice : autoForm(slot) ? scan.readings[slot].form?.id : 0;
+    return forGame(dex[id - 1], game, lang, style);
+  };
+  const following = screen === "detail" && follow >= 0;
   const waiting = following && automatic(follow) && !scan.readings[follow].id;
   const selected = following ? ids[follow] : fixed;
-  const detail = lookup(selected, following ? follow : -1);
+  const slot = following ? follow : 2;
+  const detail = lookup(selected, slot);
+  const choices = formOptions(selected, lang);
   function open(id: number, side = -1) {
-    track(live ? side : -1);
+    track(side);
+    if (side < 0) correct(2, -1);
     select(id);
     from(screen);
     show("detail");
@@ -207,7 +218,7 @@ function App() {
               >
                 <h2>
                   {role[i]}
-                  {live && manual[i] ? " · M" : ""}
+                  {live && (manual[i] || overrides[i] >= 0) ? " · M" : ""}
                 </h2>
                 <span>
                   {scan.stale
@@ -225,11 +236,11 @@ function App() {
               className="card"
               key={i}
               onClick={() => open(id, i)}
-              aria-label={role[i] + " · " + s.name}
+              aria-label={role[i] + " · " + s.name + " " + s.formLabel}
             >
               <h2>
                 {role[i]}
-                {live && manual[i] ? " · M" : ""}
+                {live && (manual[i] || overrides[i] >= 0) ? " · M" : ""}
               </h2>
               <LocalSprite
                 asset={art.pack.get(id)}
@@ -238,7 +249,7 @@ function App() {
                 flip={!!i}
               />
               <small>
-                {code(id)} · {s.region}
+                {code(id)} · {s.formLabel || (autoForm(i) && overrides[i] < 0 && !scan.readings[i].form?.id && formOptions(id,lang).length ? t("Forma ?", "Form ?") : s.region)}
                 {s.fallback ? " · IX" : ""}
               </small>
               <strong
@@ -497,11 +508,24 @@ function App() {
               id={detail.id}
             />
             <h3>
-              {code(selected)} {detail.name}
+              {code(selected)} {detail.name}{detail.formLabel && " · " + detail.formLabel}
             </h3>
             {badges(detail)}
+            {choices.length > 0 && (
+              <label className="formChoice">
+                {t("Forma", "Form")}
+                <select
+                  value={autoForm(slot) ? overrides[slot] : Math.max(0, overrides[slot])}
+                  onChange={e => correct(slot, Number(e.target.value))}
+                >
+                  {autoForm(slot) && <option value={-1}>{t("Automática", "Automatic")}</option>}
+                  <option value={0}>{t("Base", "Base")}</option>
+                  {choices.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+                </select>
+              </label>
+            )}
             <p>
-              {detail.size} · {detail.region} · Gen {detail.gen} <br />
+              {detail.size} · {detail.region}{!detail.formLabel && " · Gen " + detail.gen} <br />
               {t("Datos", "Data")} · Gen {detail.g}
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -540,11 +564,11 @@ function App() {
               <br />
               <em>{detail.immune}</em>
             </p>
-            <p>
+            {detail.line !== "—" && <p>
               {t("Familia evolutiva", "Evolution family")}
               <br />
               <em>{detail.line}</em>
-            </p>
+            </p>}
             {live && (
               <p>
                 {t(

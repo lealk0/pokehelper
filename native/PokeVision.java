@@ -43,6 +43,7 @@ final class PokeVision implements AutoCloseable {
     }
 
     PokeVision(Assets files) throws IOException,OrtException {
+        readForms(files.open("forms.txt"));
         refs=new Table(files.open("referencias.dat"),256,5110);
         parts=new Table(files.open("partes.dat"),64,136350);
         try(InputStream in=files.open("PokeVision1025.onnx");
@@ -93,6 +94,7 @@ final class PokeVision implements AutoCloseable {
                 float[][] result=new float[n][N];
                 for(int j=0;j<n;j++){
                     sim.get(j,0,row);
+                    for(int k=refs.start[off];k<refs.start[off+N];k++)peak[k]=Math.max(peak[k],row[k]);
                     for(int i=0;i<N;i++){
                         float best=-1;
                         for(int k=refs.start[off+i];k<refs.start[off+i+1];k++)best=Math.max(best,row[k]);
@@ -278,6 +280,79 @@ final class PokeVision implements AutoCloseable {
         {13,0xfee430,0xd2a817,0xfff793,0xd2bb68},
         {8,0x858dc5,0x5e55a6,0x54a6c5,0x95dbea,0x444573}
     };
+    // Rows use the same stable order as referencias.dat. Retain the strongest
+    // match for each template across all crops of this frame, on one side only.
+    private final int[] variants=new int[5110];
+    private final int[][] shades=new int[5110][];
+    private final float[] peak=new float[5110];
+    private void readForms(InputStream input)throws IOException{
+        try(BufferedReader in=new BufferedReader(new InputStreamReader(input,"UTF-8"))){
+            for(String line;(line=in.readLine())!=null;){
+                String[] cells=line.split(" ");
+                int k=Integer.parseInt(cells[0]);
+                variants[k]=Integer.parseInt(cells[1]);
+                shades[k]=new int[cells.length-2];
+                for(int j=2;j<cells.length;j++)shades[k][j-2]=Integer.parseInt(cells[j]);
+            }
+        }
+    }
+    private static float coverage(int[] colors,byte[] pixels){
+        if(colors.length==0)return 0;
+        int distinct=0;
+        for(int c:colors){
+            int hits=0;
+            for(int j=0;j<pixels.length;j+=3){
+                int r=(pixels[j]&255)-(c>>16);
+                if(Math.abs(r)>19)continue;
+                int g=(pixels[j+1]&255)-((c>>8)&255),b=(pixels[j+2]&255)-(c&255);
+                if(r*r+g*g+b*b<400 && ++hits>=3){distinct++;break;}
+            }
+        }
+        return distinct/(float)Math.max(6,colors.length);
+    }
+    private int chooseForm(int id,int side,Mat image){
+        int index=side*N+id-1,start=refs.start[index],end=refs.start[index+1];
+        if(variants[start]==0)return 0;
+        Mat box=focus(image),small=new Mat();
+        byte[] pixels=new byte[64*64*3];
+        try{
+            Imgproc.resize(box==null?image:box,small,new Size(64,64),0,0,Imgproc.INTER_NEAREST);
+            small.get(0,0,pixels);
+        }finally{small.release();if(box!=null)box.release();}
+        float first=-1,second=-1;
+        int winner=0;
+        for(int k=start;k<end;k++){
+            float score=peak[k]+.26f*coverage(shades[k],pixels);
+            if(score>first){
+                if(winner!=variants[k])second=first;
+                first=score;winner=variants[k];
+            }else if(variants[k]!=winner)second=Math.max(second,score);
+        }
+        return first>=.52f && first-second>=.022f?winner:0;
+    }
+    // Some alternate sprites have little resemblance to the base class.
+    // Rescue an inconclusive classification only when the best matching
+    // template beats other species and its own palette is visible.
+    private int alternate(Mat image,int side){
+        int best=-1,owner=0;
+        float first=0,second=0;
+        for(int i=side*N;i<(side+1)*N;i++){
+            for(int k=refs.start[i];k<refs.start[i+1];k++){
+                if(peak[k]>first){
+                    if(owner!=i+1)second=first;
+                    first=peak[k];best=k;owner=i+1;
+                }else if(owner!=i+1)second=Math.max(second,peak[k]);
+            }
+        }
+        if(best<0 || variants[best]<10000 || first<.72f || first-second<.055f)return 0;
+        Mat small=new Mat();
+        try{
+            byte[] pixels=new byte[96*96*3];
+            Imgproc.resize(image,small,new Size(96,96),0,0,Imgproc.INTER_NEAREST);
+            small.get(0,0,pixels);
+            return coverage(shades[best],pixels)>=.60f?(owner-1)%N+1:0;
+        }finally{small.release();}
+    }
     private int style;
     int style(){return style;}
     private static int plumage(Mat image,boolean strict){
@@ -307,13 +382,16 @@ final class PokeVision implements AutoCloseable {
         }finally{small.release();}
     }
     int classify(Mat image,int side)throws OrtException{
+        Arrays.fill(peak,0);
         style=0;
         int id=classifyViews(image,side);
+        if(id==0)id=alternate(image,side);
         if(id==741){
             Mat box=focus(image);
             try{style=plumage(box==null?image:box,false);}
             finally{if(box!=null)box.release();}
         }
+        if(id>0 && id!=741)style=chooseForm(id,side,image);
         return id;
     }
     private int classifyViews(Mat image,int side)throws OrtException{

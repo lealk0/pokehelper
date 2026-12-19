@@ -338,3 +338,40 @@ test("Oricorio variants update typing and defenses after confirmation", () => {
   r = advanceBattle(advanceBattle(r,25,1200,0),25,1300,0);
   assert.equal(r.form,undefined);
 });
+
+import { formOptions } from "./src/data.ts";
+import variants from "./src/variants.json" with { type: "json" };
+test("Moltres switches form independently of the national ID", () => {
+  const g = forGame(dex[145],0,0,10171);
+  assert.deepEqual(g.types,["Dark","Flying"]);
+  assert.equal(g.region,"Galar");
+  assert.equal(g.ability,"Cólera");
+  assert.deepEqual(g.stats,[90,85,90,100,125,90]);
+  assert.match(g.immune,/Psíquico/);
+  assert.match(g.weak,/Roca ×2/);
+  assert.deepEqual(forGame(dex[145],8).types,["Fire","Flying"]);
+  assert.deepEqual(forGame(dex[5],8,0,10171).types,["Fire","Flying"]);
+  let r = empty();
+  for (const [frame,style,expected] of [[1,10171,0],[2,10171,10171],[3,146,10171],
+    [4,10171,10171],[5,0,10171],[6,146,10171],[7,146,146]]) {
+    r = advanceBattle(r,146,frame*220,style);
+    assert.equal(r.form?.id ?? 0,expected);
+  }
+  assert.equal(advanceBattle(r,0,4000,0).id,0);
+});
+test("Variant profiles have valid combat fields and isolated base records", () => {
+  for (const [key,[id]] of Object.entries(variants)) {
+    const base = forGame(dex[id-1],8);
+    for (const lang of [0,1]) {
+      const x = forGame(dex[id-1],8,lang,Number(key));
+      assert.equal(x.id,id);
+      assert.ok(formOptions(id,lang).find(o=>o.key===Number(key) && o.label===x.formLabel));
+      assert.ok(x.types.length && x.types.every(Boolean));
+      assert.ok(x.ability && x.stats.length===6 && x.stats.every(n=>n>0));
+    }
+    assert.deepEqual(forGame(dex[id-1],8),base);
+  }
+  assert.deepEqual(forGame(dex[5],8,1,10034).types,["Fire","Dragon"]);
+  assert.deepEqual(forGame(dex[5],8,1,10035).types,["Fire","Flying"]);
+  assert.deepEqual(forGame(dex[491],8,1,10006).types,["Grass","Flying"]);
+});

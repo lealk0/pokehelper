@@ -1,8 +1,16 @@
-# PokeHelper · 0.14.0
+# PokeHelper · 0.15.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
-En IA automática, los tipos y las defensas de Oricorio se ajustan según su plumaje. Si no se distingue la forma, se usa la ficha base. El retrato conserva la forma base.
+## Formas de combate
+
+En **Leer → IA automática**, cada lado confirma la especie y la forma en dos lecturas. La ficha usa el número nacional y los datos de la variante, incluidas las defensas por tipo. La lectura por nombre conserva la especie base. El retrato de PMD sigue siendo el de la especie base.
+
+Pulsa la ficha y elige **Forma** para corregirla. La corrección afecta solo a ese lado hasta que cambie la especie o vuelvas a **Automática**. También puedes consultar variantes en la Pokédex. Si aparece **Forma ?**, los datos son los de la especie base mientras se confirma la variante.
+
+El catálogo de PokeAPI incluye 221 variantes adicionales, aparte de los estilos de Oricorio. Hay referencias visuales para 209, entre ellas 58 regionales y 80 megaevoluciones. Cinco de esas megaevoluciones solo tienen referencia frontal (Mega-Absol Z, Mega-Garchomp Z, Mega-Lucario Z, Mega-Golisopod y Mega-Baxcalibur). Las demás formas sin referencia se pueden elegir a mano si hay datos completos. Una referencia no garantiza el reconocimiento en cada juego o pose.
+
+El índice native/models/forms.txt corresponde al orden exacto de referencias.gz. Cada fila guarda índice de vector, identificador de forma o especie base y tonos RGB en decimal. Al cambiar el banco de vectores hay que regenerar el índice. src/variants.json usa como clave el ID de PokeAPI y contiene especie nacional, etiquetas ES/EN, región, estadísticas, tipos, habilidades, altura y peso. Las formas nuevas usan el perfil nacional para evitar aplicar datos históricos de la especie base.
 
 ## Descargas · Downloads
 

@@ -13,7 +13,7 @@ import {
   type Method,
   type Sample,
 } from "./vision";
-import { dex, localized, findSpecies } from "./data";
+import { dex, localized, findSpecies, forGame } from "./data";
 import { matcher, advanceBattle, empty } from "./match";
 
 import { TeamPanel, readTeams, emptyTeam } from "./TeamPanel";
@@ -1024,7 +1024,9 @@ export function Scanner({
               <br />
               <em>
                 {s.readings[i].id
-                  ? localized(dex[s.readings[i].id - 1], lang)
+                  ? [localized(dex[s.readings[i].id - 1], lang),
+                     forGame(dex[s.readings[i].id - 1], 8, lang, s.readings[i].form?.id).formLabel]
+                      .filter(Boolean).join(" · ")
                   : t("Buscando…", "Searching…")}
               </em>
             </p>

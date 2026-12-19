@@ -85,8 +85,11 @@ export function advance(
 export function advanceBattle(before: Reading, id: number | null, now: number, style: number) {
   const next = advance(before, id, now);
   if (id === null) return before;
-  if (next.id !== 741 && next.candidate !== 741)
-    return next.form ? { ...next, form: undefined } : next;
-  const form = advance(before.form ?? empty(), id === 741 ? style : 0, now);
+  if (!style && !before.form) return next;
+  // Base forms also have a nonzero key. A single uncertain crop cannot
+  // turn a regional form back into its base species.
+  const form = advance(before.form ?? empty(), id ? style : 0, now);
+  if ((!next.id && !next.candidate) || (!style && id && next.id === id && before.id !== id))
+    return { ...next, form: undefined };
   return { ...next, form };
 }
