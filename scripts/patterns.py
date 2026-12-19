@@ -1,11 +1,11 @@
-"""Build compact geometric descriptors from PokeVision/datos (Pillow + NumPy)."""
+"""Build compact geometric descriptors from PokeVision/datos and the Goodra back view directory (Pillow + NumPy)."""
 import sys, json, struct, gzip
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
 def descriptor(file, species, form):
-    im=Image.open(file).convert('RGBA')
+    im=(file if isinstance(file,Image.Image) else Image.open(file)).convert('RGBA')
     im=im.crop(im.getbbox())
     if max(im.size)>120: im.thumbnail((120,120), Image.Resampling.NEAREST)
     a=np.array(im)
@@ -44,6 +44,16 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
                 if form>=10000:assert catalog[str(form)][0]==species
                 rec=descriptor(f,species,form)
                 if rec:items.append(rec)
+        if view=='espalda':
+            # Sample distinct shell poses. Keep the optional alternate art and
+            # shiny palettes in the same species/form group for margin scoring.
+            base=Path(sys.argv[1])/'0706'/view
+            with Image.open(base/'animado/goodra-hisui.gif') as gif:
+                for i in range(0,gif.n_frames,5):
+                    gif.seek(i)
+                    items.append(descriptor(gif,706,10242))
+            for name in ['Back-v-h','Back-v-s-h','Back-s-h']:
+                items.append(descriptor(Path(sys.argv[2])/(name+'.png'),706,10242))
         assert len(items)>1200
         out.write(struct.pack('>H',len(items)))
         for item in items:out.write(item)

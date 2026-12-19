@@ -41,6 +41,24 @@ public class BattleGateTest {
         assert g.confirmed[1]==MEGA_CHOICE && g.confirmed[0]==7;
         assert g.step(null,2000)==HOLD;
         assert g.step(null,6300)==WAIT;
+        // A missing back view must not hide a readable opponent (and vice versa).
+        for(int side=0;side<2;side++){
+            g=new BattleGate();
+            int[] one=pair(0,0);
+            one[side]=584;
+            for(int i=0;i<3;i++)assert g.step(one,i*300)==WAIT;
+            assert g.step(one,900)==LIVE && g.confirmed[side]==584;
+            for(int i=0;i<3;i++)g.step(new int[]{706,584,10242,0},1200+i*300);
+            assert g.confirmed[0]==706 && g.confirmed[2]==10242 && g.confirmed[1]==584;
+            one[side]=6;
+            for(int i=0;i<18;i++)g.step(one,2100+i*300);
+            assert g.confirmed[side]==6 && g.confirmed[1-side]==0;
+            assert g.confirmed[2]==0 && g.confirmed[3]==0;
+            assert g.step(null,12500)==WAIT;
+        }
+        g=new BattleGate();
+        for(int i=0;i<8;i++)g.step(pair(i%2==0?523:706,584),i*300);
+        assert g.confirmed[0]==0 && g.confirmed[1]==584;
         for(int[] dim:new int[][]{{256,192},{320,240},{720,1280},{1920,1080}}){
             int w=dim[0],h=dim[1],stride=w*4+16;
             float[] b={0,0,0,0,0,0,0,0,0,0,.5f,.5f,.5f,.5f,1,1};

@@ -94,6 +94,60 @@ final class SpritePatterns {
                 fit(p,(code>>3)&7,code&7,u,v,dr,dg,db);
             }
         }
+        // Clipping and compression bias patch areas. Estimate scale from
+        // distances between matching markings instead, with no color shift.
+        if(best<.73f && !flat)for(Pattern p:bank.refs)recover(p,n);
+    }
+    private final int[] anchors=new int[7];
+    private void recover(Pattern p,int n){
+        int size=Math.min(anchors.length,p.r.length),matches=0;
+        for(int j=0;j<size;j++){
+            int min=145;
+            anchors[j]=-1;
+            for(int i=0;i<n;i++){
+                int k=top[i],r=red[k]-p.r[j],g=green[k]-p.g[j],b=blue[k]-p.b[j];
+                int d=r*r+g*g+b*b;
+                if(d<min){min=d;anchors[j]=k;}
+            }
+            if(anchors[j]>=0)matches++;
+        }
+        if(matches<3)return;
+        for(int j=0;j<p.r.length;j++){rr[j]=p.r[j];gg[j]=p.g[j];bb[j]=p.b[j];}
+        float score=0;
+        for(int i=0;i<size;i++)for(int j=i+1;j<size;j++){
+            int a=anchors[i],b=anchors[j];
+            if(a<0||b<0||a==b)continue;
+            float dx=p.x[i]-p.x[j],dy=p.y[i]-p.y[j],len=dx*dx+dy*dy;
+            if(len<16)continue;
+            float x=sx[a]/(float)count[a],y=sy[a]/(float)count[a];
+            float u=x-sx[b]/(float)count[b],v=y-sy[b]/(float)count[b];
+            float scale=(u*dx+v*dy)/len,span=scale*Math.max(p.w,p.h);
+            if(span<24||span>Math.max(width,height)*1.25f||
+              Math.abs(u-scale*dx)+Math.abs(v-scale*dy)>span*.13f)continue;
+            for(int t=-2;t<=2;t++){
+                float s=scale*(1+t*.05f);
+                score=Math.max(score,refine(p,x-s*p.x[i],y-s*p.y[i],s));
+                score=Math.max(score,refine(p,x-u-s*p.x[j],y-v-s*p.y[j],s));
+            }
+        }
+        record(p,score);
+    }
+    private float refine(Pattern p,float x,float y,float s){
+        float score=verify(p,x,y,s,true);
+        if(score<.48f)return score;
+        float bx=x,by=y,bs=s;
+        for(float step=.05f;step>.01f;step*=.5f){
+            x=bx;y=by;s=bs;
+            for(int k=-1;k<=1;k++)for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+                float ds=k*step*s;
+                float u=x+i*step*s*24-ds*p.w/2,v=y+j*step*s*24-ds*p.h/2;
+                float next=verify(p,u,v,s+ds,true);
+                if(next>score){score=next;bx=u;by=v;bs=s+ds;}
+            }
+        }
+        // A scaled edge often lands between adjacent pixels. Allow one
+        // neighboring sample only after the transform is independently strong.
+        return score>=.61f && bs>=1.5f ? verify(p,bx,by,bs,true,true):score;
     }
     private int histogram(){
         Arrays.fill(count,0);
@@ -150,6 +204,9 @@ final class SpritePatterns {
             score=Math.max(score,verify(p,ax+(scale-sa)*p.x[a],ay+(scale-sa)*p.y[a],sa));
             score=Math.max(score,verify(p,bx+(scale-sb)*p.x[b],by+(scale-sb)*p.y[b],sb));
         }
+        record(p,score);
+    }
+    private void record(Pattern p,float score){
         if(score<.44f)return;
         if(score>best){
             if(p.id!=species||p.form!=form){second=best;runnerSpecies=species;runnerForm=form;}
@@ -157,16 +214,30 @@ final class SpritePatterns {
         }else if((p.id!=species||p.form!=form)&&score>second){second=score;runnerSpecies=p.id;runnerForm=p.form;}
     }
     private float verify(Pattern p,float left,float topY,float scale){
-        int hits=0,colors=0,twice=0;
+        return verify(p,left,topY,scale,false);
+    }
+    private float verify(Pattern p,float left,float topY,float scale,boolean clipped){
+        return verify(p,left,topY,scale,clipped,false);
+    }
+    private boolean near(int pos,int c){
+        int r=(rgb[pos]&255)-rr[c],g=(rgb[pos+1]&255)-gg[c],b=(rgb[pos+2]&255)-bb[c];
+        return r*r+g*g+b*b<550;
+    }
+    private float verify(Pattern p,float left,float topY,float scale,boolean clipped,boolean edges){
+        int hits=0,colors=0,twice=0,visible=0;
         byte[] data=p.samples;
         for(int i=0;i<data.length;i+=3){
-            if(i==96 && hits<10)return 0;
+            if(i==96 && hits<(clipped?7:10))return 0;
             int x=Math.round(left+scale*(data[i]+.5f)),y=Math.round(topY+scale*(data[i+1]+.5f));
             if(x<0||y<0||x>=width||y>=height)continue;
+            visible++;
             int pos=(y*width+x)*3,c=data[i+2];
             int r=(rgb[pos]&255)-rr[c],g=(rgb[pos+1]&255)-gg[c],b=(rgb[pos+2]&255)-bb[c];
-            if(r*r+g*g+b*b<550){hits++;twice|=colors&(1<<c);colors|=1<<c;}
+            if(r*r+g*g+b*b<(clipped?900:550) || (edges &&
+                ((x>0 && near(pos-3,c)) || (x+1<width && near(pos+3,c)) ||
+                 (y>0 && near(pos-width*3,c)) || (y+1<height && near(pos+width*3,c))))){
+                hits++;twice|=colors&(1<<c);colors|=1<<c;}
         }
-        return Integer.bitCount(twice)>=Math.min(4,p.r.length)?hits*3f/data.length:0;
+        return Integer.bitCount(twice)>=Math.min(4,p.r.length)?hits/(clipped?Math.max(visible,data.length*.22f):data.length/3f):0;
     }
 }

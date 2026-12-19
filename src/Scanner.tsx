@@ -334,7 +334,7 @@ export function useScanner() {
                 if (id === null) return r;
                 if (ages[i] > 4500) return empty();
                 const style = method === "ai" ? Number((i ? s.right : s.left) || 0) : 0;
-                // The capture worker already confirmed these two IDs together.
+                // The capture worker already confirmed each side independently.
                 if (phase >= 0) {
                   if (phase === 0 || !id) return r.id ? empty() : r;
                   if (r.id === id && (r.form?.id || 0) === style) return r;
@@ -792,7 +792,7 @@ export function Scanner({
                         <label className="flex items-center gap-2">
                           <input type="checkbox" checked={s.battleOnly}
                             onChange={e => s.setBattleOnly(e.target.checked)} />
-                          {t("Solo combate · requiere ambos sprites", "Battle only · requires both sprites")}
+                          {t("Solo combate · filtrar transiciones", "Battle only · filter transitions")}
                         </label>
                       )}
                       {ai && (

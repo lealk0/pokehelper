@@ -1,4 +1,4 @@
-# PokeHelper · 0.20.0
+# PokeHelper · 0.21.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -10,7 +10,7 @@ En IA automática aparece una pregunta en la propia ficha solo si se confirman d
 
 La IA automática compara la posición de las marcas en ambos lados del combate. Calcula escala, desplazamiento y un cambio de color común antes de comprobar una muestra de puntos del sprite. Cuando dos especies son casi idénticas, puede quedar en espera. Las poses no cubiertas por el índice siguen usando el clasificador local. El modo Solo combate mantiene la forma confirmada del lado que sigue en pantalla aunque cambie el contrario.
 
-Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos`. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.232 vistas traseras y 1.237 frontales. No guarda capturas del usuario.
+Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos /ruta/a/variantes`. Incluye el GIF de Showdown en `0706/espalda/animado/goodra-hisui.gif`. En variantes coloca GOODRA_1.png del Generation 9 Pack de Back shiny como Back-s-h.png y las dos versiones opcionales Vanilla Style de Back y Back shiny como Back-v-h.png y Back-v-s-h.png. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.254 vistas traseras y 1.237 frontales. No guarda capturas del usuario.
 
 ## Arcanine
 
@@ -18,11 +18,13 @@ La IA contrasta la melena, las marcas y el contorno de Arcanine bajo un mismo ca
 
 ## Solo combate
 
-En IA automática, la opción **Solo combate** está activada de inicio. Ajusta un recuadro por sprite. No depende del idioma, de menús concretos ni de barras de PS. Compara el movimiento fuera de ambos recuadros y busca dos identificaciones coincidentes en capturas sucesivas. Un cambio requiere tres lecturas, o cuatro si cambian ambas especies. Durante un efecto o un cambio de pantalla conserva la última pareja hasta cinco segundos y después espera otro combate. Puede tardar más si los dos sprites no se ven juntos o si el fondo se mueve continuamente. En esos casos desactiva la opción antes de iniciar para leer cada lado por separado. El filtro reduce lecturas accidentales y no garantiza reconocer todos los menús.
+En IA automática, la opción **Solo combate** está activada de inicio. Ajusta un recuadro por sprite. No depende del idioma, de menús concretos ni de barras de PS. Compara el movimiento fuera de ambos recuadros. Al inicio requiere dos lecturas estables si se detectan ambos lados o cuatro si solo aparece uno. Cada lado se actualiza por separado. Un cambio requiere tres lecturas, o cuatro si cambian las dos especies a la vez. Si un sprite desaparece, su ficha se conserva hasta cinco segundos sin borrar la otra. El filtro reduce lecturas accidentales, aunque una imagen fija fuera de combate todavía puede confundirse con un sprite.
+
+Si un sprite queda parcialmente fuera del recuadro, el lector estima su escala por la distancia entre marcas de color. Se añadieron poses de Goodra de Hisui y referencias de espaldas alternativas. Un recorte extremo o un efecto todavía puede impedir la lectura.
 
 ## Formas de combate
 
-En **Leer → IA automática**, cada lado confirma la especie y la forma en dos lecturas. La ficha usa el número nacional y los datos de la variante, incluidas las defensas por tipo. La lectura por nombre conserva la especie base. En combate y en detalles se muestra el retrato local de la forma confirmada o elegida. Hay 151 animaciones Idle y 4 Walk de PMD, 16 GIF de combate y 54 imágenes fijas. Al desactivar el movimiento se muestra un solo cuadro. Los lotes 250–258 usan los identificadores de variantes y el lote 275 reserva las claves 11000 + tipo para Oricorio. Los sprites personalizados por número nacional siguen disponibles para las formas base. Las miniaturas de búsqueda representan la especie base. Ver créditos de variantes en Ajustes.
+En **Leer → IA automática**, cada lado confirma la especie y la forma en lecturas sucesivas. La ficha usa el número nacional y los datos de la variante, incluidas las defensas por tipo. La lectura por nombre conserva la especie base. En combate y en detalles se muestra el retrato local de la forma confirmada o elegida. Hay 151 animaciones Idle y 4 Walk de PMD, 16 GIF de combate y 54 imágenes fijas. Al desactivar el movimiento se muestra un solo cuadro. Los lotes 250–258 usan los identificadores de variantes y el lote 275 reserva las claves 11000 + tipo para Oricorio. Los sprites personalizados por número nacional siguen disponibles para las formas base. Las miniaturas de búsqueda representan la especie base. Ver créditos de variantes en Ajustes.
 
 Pulsa la ficha y elige **Forma** para corregirla. La corrección afecta solo a ese lado hasta que cambie la especie o vuelvas a **Automática**. También puedes consultar variantes en la Pokédex. Si aparece **Forma ?**, los datos son los de la especie base mientras se confirma la variante.
 
