@@ -56,6 +56,8 @@ public class BattleCapture extends Plugin {
             String mode=call.getString("method","names");
             // Bits 0,1 select OCR, bits 2,3 select sprite crops.
             boxes[16]=mode.equals("ai")?28:mode.equals("sprites")?12:mode.equals("hybrid")?15:mode.equals("nuzlocke")?6:3;
+            // Bit 5 enables paired, scene-aware sampling for automatic AI only.
+            if(mode.equals("ai") && call.getBoolean("battleOnly",true))boxes[16]=60;
             CaptureService.configure(boxes);
             call.resolve();
         } catch(Exception ex){call.reject("coords");}

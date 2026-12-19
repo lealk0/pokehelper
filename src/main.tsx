@@ -183,7 +183,7 @@ function App() {
           <button className="demo" onClick={() => show("scan")}>
             {live
               ? scan.method === "ai"
-                ? t("● IA", "● AI")
+                ? scan.scene === 2 ? t("Pausa", "Hold") : t("● IA", "● AI")
                 : scan.method === "party"
                   ? "● " + t("Equipo", "Party")
                   : scan.method === "names"
@@ -223,6 +223,8 @@ function App() {
                 <span>
                   {scan.stale
                     ? t("Sin señal", "No signal")
+                    : scan.scene === 0
+                      ? t("Esperando combate", "Waiting for battle")
                     : scan.method === "ai" && scan.sources[i] === "—"
                       ? t("Sin identificar", "Unidentified")
                       : t("Buscando…", "Scanning…")}

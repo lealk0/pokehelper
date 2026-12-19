@@ -1,6 +1,10 @@
-# PokeHelper · 0.16.0
+# PokeHelper · 0.17.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
+
+## Solo combate
+
+En IA automática, la opción **Solo combate** está activada de inicio. Ajusta un recuadro por sprite. No depende del idioma, de menús concretos ni de barras de PS. Compara el movimiento fuera de ambos recuadros y busca dos identificaciones coincidentes en capturas sucesivas. Un cambio requiere tres lecturas, o cuatro si cambian ambas especies. Durante un efecto o un cambio de pantalla conserva la última pareja hasta cinco segundos y después espera otro combate. Puede tardar más si los dos sprites no se ven juntos o si el fondo se mueve continuamente. En esos casos desactiva la opción antes de iniciar para leer cada lado por separado. El filtro reduce lecturas accidentales y no garantiza reconocer todos los menús.
 
 ## Formas de combate
 

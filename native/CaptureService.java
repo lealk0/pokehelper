@@ -24,10 +24,11 @@ public final class CaptureService extends Service {
     private static volatile float[] boxes;
     private static volatile boolean wantPreview;
     private static String preview="",error="",player="",opponent="";
-    private static int serial;
+    private static int serial,scene=-1;
     private static final int[] revisions=new int[2];
     private static final long[] timestamps=new long[2];
     private static void resetSides(){
+        scene=-1;
         revisions[0]=revisions[1]=0;
         timestamps[0]=timestamps[1]=SystemClock.elapsedRealtime();
     }
@@ -51,6 +52,7 @@ public final class CaptureService extends Service {
     static synchronized JSObject snapshot(int seenPlayer,int seenRival){
         JSObject r=new JSObject();
         r.put("active",active);r.put("error",error);r.put("seq",serial);
+        r.put("scene",scene);
         r.put("age",SystemClock.elapsedRealtime()-last);
         long now=SystemClock.elapsedRealtime();
         r.put("pSeq",revisions[0]);r.put("oSeq",revisions[1]);
@@ -86,6 +88,8 @@ public final class CaptureService extends Service {
     private PokeVision vision;
     private int[] argb=new int[0];
     private byte[] rgbCrop=new byte[0];
+    private BattleGate gate;
+    private final int[] pair=new int[4];
     private ScanClock[] clocks;
     private float[] current;
     private boolean scheduled;
@@ -148,14 +152,24 @@ public final class CaptureService extends Service {
             if(config!=null&&!wantPreview){
                 if(current!=config){
                     clocks=new ScanClock[]{new ScanClock(),new ScanClock()};
+                    gate=new BattleGate();
                     current=config;
                 }
                 next=now+ScanClock.PROBE_MS;
                 mask=(int)config[16];
+                if((mask&32)!=0){
+                    next=now+260;
+                    if(gate.moving(plane.getBuffer(),plane.getRowStride(),width,height,config)){
+                        reportScene(config,null,now);
+                        return;
+                    }
+                    mine=rival=true;
+                }else{
                 if((mask&16)!=0)next=now+260;
                 rival=clocks[1].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&2)!=0?4:12,now);
                 mine=clocks[0].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&1)!=0?0:8,now);
                 if(!rival&&!mine)return;
+                }
             }
             int stride=plane.getRowStride()/4;
             if(frame==null||frame.getWidth()!=stride)frame=Bitmap.createBitmap(stride,height,Bitmap.Config.ARGB_8888);
@@ -178,6 +192,7 @@ public final class CaptureService extends Service {
                     }
                     if(rival)identify(config,1);
                     if(mine)identify(config,0);
+                    if((mask&32)!=0)reportScene(config,pair,now);
                 }catch(Exception|LinkageError failure){
                     Log.e("PokeVision","Local inference failed",failure);
                     main.post(()->finish("ai"));
@@ -187,6 +202,16 @@ public final class CaptureService extends Service {
             if(rival)submit(config,mask,1);
             if(mine)submit(config,mask,0);
         }catch(RuntimeException ex){main.post(()->finish("frame"));}
+    }
+    private void reportScene(float[] config,int[] sample,long now){
+        int result=gate.step(sample,now);
+        next=now+gate.delay();
+        synchronized(CaptureService.class){
+            if(!active||config!=boxes)return;
+            scene=result;
+            for(int i=0;i<2;i++)
+                publish(config,i,Integer.toString(gate.confirmed[i]),Integer.toString(gate.confirmed[i+2]),clocks[i]);
+        }
     }
     private void identify(float[] config,int side) throws Exception {
         if(closed||!active||config!=boxes)return;
@@ -206,7 +231,9 @@ public final class CaptureService extends Service {
         try{
             mat.put(0,0,rgbCrop,0,3*count);
             int id=vision.classify(mat,side);
-            publish(config,side,Integer.toString(id),Integer.toString(vision.style()),clocks[side]);
+            if(((int)config[16]&32)!=0){
+                pair[side]=id;pair[side+2]=vision.style();
+            }else publish(config,side,Integer.toString(id),Integer.toString(vision.style()),clocks[side]);
         }finally{mat.release();}
     }
     private void submit(float[] config,int mask,int side){

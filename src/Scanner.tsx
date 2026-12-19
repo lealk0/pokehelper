@@ -23,6 +23,7 @@ type Status = {
   error: string;
   seq: number;
   age: number;
+  scene?: number;
   pSeq?: number;
   oSeq?: number;
   pAge?: number;
@@ -39,7 +40,7 @@ const bridge = registerPlugin<{
   stop(): Promise<void>;
   preview(): Promise<void>;
   status(after: { pSeq: number; oSeq: number }): Promise<Status>;
-  configure(v: { coords: number[]; method: Method }): Promise<void>;
+  configure(v: { coords: number[]; method: Method; battleOnly: boolean }): Promise<void>;
 }>("BattleCapture");
 export const android = Capacitor.getPlatform() === "android";
 const match = matcher(dex);
@@ -180,11 +181,17 @@ export function useScanner() {
   const [lines, raw] = useState(["", ""]);
   const [mode, set] = useState<"off" | "asking" | "preview" | "live">("off");
   const [error, alert] = useState("");
+  const [scene, setScene] = useState(-1);
+  const [battleOnly, setBattleOnly] = useState(() => {
+    try { return localStorage.getItem("ph.battleOnly") !== "off"; }
+    catch { return true; }
+  });
   const [stale, delay] = useState(false);
   const [readings, update] = useState([empty(), empty()]);
   const last = useRef([0, 0]);
   const expired = useRef([false, false]);
   function reset() {
+    setScene(-1);
     last.current = [0, 0];
     expired.current = [false, false];
     source(["", ""]);
@@ -229,7 +236,7 @@ export function useScanner() {
     if (!key || !img) return;
     const next = { ...saved, [key]: normalBoxes };
     try {
-      await bridge.configure({ coords: boxes.flat(), method });
+      await bridge.configure({ coords: boxes.flat(), method, battleOnly });
       persist(samples);
       reset();
       save(next);
@@ -239,6 +246,7 @@ export function useScanner() {
       try {
         if (method === "ai")
           localStorage.setItem("ph.aiLayouts", JSON.stringify(aiLayouts));
+        localStorage.setItem("ph.battleOnly", battleOnly ? "on" : "off");
         localStorage.setItem("ph.regions", JSON.stringify(next));
         localStorage.setItem("ph.layout", key);
       } catch {}
@@ -266,6 +274,8 @@ export function useScanner() {
         if (s.preview) photo(s.preview);
         delay(s.age > 4500);
         if (mode === "live") {
+          const phase = method === "ai" ? s.scene ?? -1 : -1;
+          setScene(phase);
           const ages = [s.pAge ?? s.age, s.oAge ?? s.age];
           const seq = [s.pSeq ?? s.seq, s.oSeq ?? s.seq];
           const text = [s.player || "", s.opponent || ""];
@@ -314,10 +324,20 @@ export function useScanner() {
             source((prev) => merge(prev, from));
             const now = performance.now();
             update((prev) => {
-              const result = prev.map((r, i) =>
-                ages[i] > 4500 ? empty() : advanceBattle(r, ids[i], now,
-                  method === "ai" ? Number((i ? s.right : s.left) || 0) : 0),
-              );
+              const result = prev.map((r, i) => {
+                const id = ids[i];
+                if (id === null) return r;
+                if (ages[i] > 4500) return empty();
+                const style = method === "ai" ? Number((i ? s.right : s.left) || 0) : 0;
+                // The capture worker already confirmed these two IDs together.
+                if (phase >= 0) {
+                  if (phase === 0 || !id) return r.id ? empty() : r;
+                  if (r.id === id && (r.form?.id || 0) === style) return r;
+                  return { ...empty(), id, seen: now,
+                    form: style ? { ...empty(), id: style, seen: now } : undefined };
+                }
+                return advanceBattle(r, id, now, style);
+              });
               return result.every((r, i) => r === prev[i]) ? prev : result;
             });
           }
@@ -338,7 +358,7 @@ export function useScanner() {
   }, [mode, method, detect, masks, team]);
   return {
     mode,
-    autoZones,
+    autoZones, scene, battleOnly, setBattleOnly,
     setRatio,
     team,
     saveTeam,
@@ -763,6 +783,13 @@ export function Scanner({
                                 " Frame the sprite with a small margin, excluding text. Teach each species once.",
                               )}
                       </p>
+                      {ai && (
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" checked={s.battleOnly}
+                            onChange={e => s.setBattleOnly(e.target.checked)} />
+                          {t("Solo combate · requiere ambos sprites", "Battle only · requires both sprites")}
+                        </label>
+                      )}
                       {ai && (
                         <button onClick={s.autoZones}>
                           {t("Restaurar zonas de Añil", "Reset Añil regions")}

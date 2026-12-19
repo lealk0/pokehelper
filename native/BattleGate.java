@@ -1,0 +1,68 @@
+package io.github.lealk0.pokehelper.demo;
+
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+
+/** One instance per capture configuration. No game-specific UI, palette or coordinates. */
+final class BattleGate {
+    static final int WAIT=0, LIVE=1, HOLD=2;
+    static final int GRACE=5000;
+    private final int[] background=new int[32*20];
+    private boolean initialized;
+    private long last=-1, pendingAt=-1;
+    private int streak, state=WAIT;
+    final int[] confirmed=new int[4];
+    private final int[] candidate=new int[4];
+
+    // Ignore both sprite areas and black borders. Scrolling, fades and large
+    // effects usually change much of the rest of the image simultaneously.
+    boolean moving(ByteBuffer data,int stride,int width,int height,float[] boxes){
+        int changed=0,count=0;
+        for(int y=0,k=0;y<20;y++)for(int x=0;x<32;x++,k++){
+            float u=(x+.5f)/32,v=(y+.5f)/20;
+            if(inside(boxes,8,u,v)||inside(boxes,12,u,v))continue;
+            int p=(int)(height*v)*stride+4*(int)(width*u);
+            int value=((data.get(p)&255)+2*(data.get(p+1)&255)+(data.get(p+2)&255))/4;
+            int old=background[k];background[k]=value;
+            if(value<12 && old<12)continue;
+            count++;
+            if(Math.abs(value-old)>32)changed++;
+        }
+        boolean result=initialized && count>=24 && changed*100>=38*count;
+        initialized=true;
+        return result;
+    }
+    private static boolean inside(float[] b,int i,float x,float y){
+        return x>=b[i] && x<=b[i+2] && y>=b[i+1] && y<=b[i+3];
+    }
+    int delay(){return streak>0 || state!=WAIT ? 260 : 550;}
+    // A sample is [player, opponent, player form, opponent form]. Null means
+    // a scene transition. Never combine detections from different frames.
+    int step(int[] sample,long now){
+        if(last>=0 && now-last>=GRACE){
+            Arrays.fill(confirmed,0);last=-1;
+        }
+        if(sample==null || sample[0]==0 || sample[1]==0){
+            streak=0;
+        }else{
+            if(sample[0]==confirmed[0] && sample[1]==confirmed[1]){
+                last=now;
+                for(int i=2;i<4;i++)if(sample[i]==0)sample[i]=confirmed[i];
+            }
+            if(Arrays.equals(sample,confirmed)){
+                streak=0;return state=LIVE;
+            }
+            if(streak==0 || now-pendingAt>1800 || !Arrays.equals(sample,candidate)){
+                System.arraycopy(sample,0,candidate,0,4);streak=0;
+            }
+            pendingAt=now;
+            // A simultaneous replacement is more likely to be a scene cut.
+            int needed=last<0?2:(sample[0]!=confirmed[0] && sample[1]!=confirmed[1]?4:3);
+            if(++streak>=needed){
+                System.arraycopy(candidate,0,confirmed,0,4);
+                last=now;streak=0;return state=LIVE;
+            }
+        }
+        return state=last<0?WAIT:HOLD;
+    }
+}
