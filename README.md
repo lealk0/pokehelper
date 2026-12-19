@@ -1,4 +1,4 @@
-# PokeHelper · 0.12.0
+# PokeHelper · 0.13.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -19,6 +19,8 @@ Es una compilación de prueba con firma temporal. Si una futura actualización m
 ## IA automática · Android
 
 Abre un combate individual y toca **Leer → IA automática**. Autoriza compartir la pantalla del juego, comprueba las zonas y pulsa **Iniciar detección**. Las zonas iniciales suponen un juego 4:3 centrado como en Añil. Para otro diseño, elige Tú o Rival y arrastra de esquina a esquina. La calibración se conserva por perfil y proporción de pantalla, separada de los métodos anteriores. **Otros modos** permite elegir Nombres, Mixto y los demás métodos desde la vista previa.
+
+El recuadro indica dónde buscar. La IA localiza los bordes del sprite e intenta centrarlo y ampliar el recorte antes de identificarlo. Si el Pokémon cambia de tamaño, deja la zona en su sitio. Evita incluir otro Pokémon en el mismo recuadro. Si el fondo tiene mucho detalle, ajusta la zona para reducir el ruido. Este cambio solo afecta al modo IA automática.
 
 PokeVision 1025 v2 reconoce la especie por el sprite de espalda del jugador y el frontal del rival, sin apodos ni muestras manuales. El modelo se ejecuta en el dispositivo. Requiere dos lecturas coincidentes. Si no se confirma una especie, aparecerá Sin identificar después de una pausa breve. Con **Cambiar** puedes fijar un lado (M) y mantener el otro en automático. Para soltarlo, vuelve a Cambiar y selecciona Volver a detección automática.
 

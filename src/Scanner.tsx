@@ -749,8 +749,8 @@ export function Scanner({
                               : null}
                         {ai
                           ? t(
-                              "Solo sprites · 1.025 especies. Abre un combate individual. Si hace falta, elige un lado y dibuja su zona.",
-                              "Sprites only · 1,025 species. Open a single battle. If needed, choose a side and draw its region.",
+                              "La IA ajusta el tamaño del sprite. Deja un Pokémon por zona. Para corregirla, elige un lado y arrastra.",
+                              "AI adjusts to sprite size. Keep one Pokémon per region. Select a side and drag to adjust.",
                             )
                           : target < 2
                             ? t(

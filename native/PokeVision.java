@@ -239,7 +239,51 @@ final class PokeVision implements AutoCloseable {
             return id>0&&support[id-1]>=2.1?id:0;
         }finally{for(Mat v:list)v.release();}
     }
+    private Mat focus(Mat src){
+        int w=src.cols(),h=src.rows();
+        double ratio=208.0/Math.max(w,h);
+        int sw=(int)Math.round(w*ratio),sh=(int)Math.round(h*ratio);
+        if(Math.min(sw,sh)<32)return null;
+        Mat sm=new Mat(),gray=new Mat();
+        try{
+            resize(src,sm,sw,sh);
+            Imgproc.cvtColor(sm,gray,Imgproc.COLOR_RGB2GRAY);
+            byte[] bytes=new byte[sw*sh];gray.get(0,0,bytes);
+            SpriteLocator.Box box=SpriteLocator.locate(bytes,sw,sh);
+            if(box==null||box.fraction(sw,sh)>1.02)return null;
+            int limit=Math.min(h,(int)Math.round(box.limit/ratio));
+            int size=(int)Math.round(Math.max(box.w,box.h)*1.22/ratio);
+            size=Math.min(size,Math.min(w,h));
+            if(size<22)return null;
+            int left=(int)Math.round((box.x+.5*box.w)/ratio-size*.5);
+            int top=(int)Math.round((box.y+.5*box.h)/ratio-size*.5);
+            left=Math.max(0,Math.min(w-size,left));
+            top=Math.max(0,Math.min(h-size,top));
+            if(top+size<=limit)return src.submat(top,top+size,left,left+size);
+            // Keep the scale and aspect ratio while masking the menu below.
+            if(limit-top<20)return null;
+            Mat visible=src.submat(top,limit,left,left+size),padded=new Mat();
+            try{
+                Core.copyMakeBorder(visible,padded,0,top+size-limit,0,0,
+                   Core.BORDER_CONSTANT | Core.BORDER_ISOLATED,Scalar.all(135));
+                return padded;
+            }finally{visible.release();}
+        }finally{gray.release();sm.release();}
+    }
     int classify(Mat image,int side)throws OrtException{
+        Mat focused=focus(image);
+        if(focused==null)return classifyRegion(image,side);
+        try{
+            int zoom=classifyRegion(focused,side);
+            double fraction=focused.cols()/(double)Math.min(image.rows(),image.cols());
+            if(fraction<.58)return zoom;
+            int wide=classifyRegion(image,side);
+            if(zoom==0)return wide;
+            if(wide==0||wide==zoom)return zoom;
+            return 0;
+        }finally{focused.release();}
+    }
+    private int classifyRegion(Mat image,int side)throws OrtException{
         if(image.cols()<24||image.rows()<24)return 0;
         List<Mat> views=new ArrayList<>();
         try{

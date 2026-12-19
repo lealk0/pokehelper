@@ -27,10 +27,11 @@ jobs:
           java-version: '21'
       - run: npm ci
       - run: npm test
-      - name: Check independent sampling clocks
+      - name: Test capture timing and automatic sprite framing
         run: |
-          javac -d "$RUNNER_TEMP/clock" native/ScanClock.java tests/ScanClockTest.java
+          javac -d "$RUNNER_TEMP/clock" native/ScanClock.java tests/ScanClockTest.java native/SpriteLocator.java tests/SpriteLocatorTest.java
           java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.ScanClockTest
+          java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.SpriteLocatorTest
       - run: npm run build
       - run: npm run android:prepare
       - run: cd android && bash gradlew --no-daemon assembleDebug
@@ -69,4 +70,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.12.0 · IA automática para 1.025 especies. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.13.0 · IA automática con ajuste de tamaño para sprites pequeños y detección de paneles. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest
