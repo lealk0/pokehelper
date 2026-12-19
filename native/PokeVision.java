@@ -270,7 +270,53 @@ final class PokeVision implements AutoCloseable {
             }finally{visible.release();}
         }finally{gray.release();sm.release();}
     }
+    // Indexed by primary type in the National data. Only use palette evidence
+    // alongside a model match. Never identify a species from colors alone.
+    private static final int[][] PLUMAGE={
+        {14,0xfeecc7,0xf8cbe0,0xf28aa5,0xddaf86,0xe05a7c,0xbf8694,0x9f6b66,0x7c5660,0x9e3648},
+        {10,0xf14b50,0xd23131,0x7b2222,0x524949},
+        {13,0xfee430,0xd2a817,0xfff793,0xd2bb68},
+        {8,0x858dc5,0x5e55a6,0x54a6c5,0x95dbea,0x444573}
+    };
+    private int style;
+    int style(){return style;}
+    private static int plumage(Mat image,boolean strict){
+        Mat small=new Mat();
+        try{
+            Imgproc.resize(image,small,new Size(96,96),0,0,Imgproc.INTER_NEAREST);
+            byte[] rgb=new byte[96*96*3];small.get(0,0,rgb);
+            int winner=0,top=0,next=0;
+            for(int[] palette:PLUMAGE){
+                int[] hits=new int[palette.length];
+                int total=0,distinct=0;
+                for(int p=0;p<rgb.length;p+=3){
+                    int best=strict?300:900,bin=0;
+                    for(int j=1;j<palette.length;j++){
+                        int c=palette[j];
+                        int dr=(rgb[p]&255)-(c>>16),dg=(rgb[p+1]&255)-((c>>8)&255),db=(rgb[p+2]&255)-(c&255);
+                        int d=dr*dr+dg*dg+db*db;
+                        if(d<best){bin=j;best=d;}
+                    }
+                    if(bin!=0){total++;if(++hits[bin]==(strict?2:5))distinct++;}
+                }
+                if(distinct<(strict?6:2))continue;
+                if(total>top){next=top;top=total;winner=palette[0];}
+                else next=Math.max(next,total);
+            }
+            return top>=40 && top>next*1.4?winner:0;
+        }finally{small.release();}
+    }
     int classify(Mat image,int side)throws OrtException{
+        style=0;
+        int id=classifyViews(image,side);
+        if(id==741){
+            Mat box=focus(image);
+            try{style=plumage(box==null?image:box,false);}
+            finally{if(box!=null)box.release();}
+        }
+        return id;
+    }
+    private int classifyViews(Mat image,int side)throws OrtException{
         Mat focused=focus(image);
         if(focused==null)return classifyRegion(image,side);
         try{
@@ -300,6 +346,14 @@ final class PokeVision implements AutoCloseable {
             for(int i=0;i<N;i++){
                 scores[i]+=.085f*Math.min(8,Math.max(0,support[i]-4));
                 max=Math.max(max,scores[i]);
+            }
+            // Pa'u changes silhouette during the wing cycle. Require six
+            // distinct plumage shades AND a plausible model score in a view.
+            if(scores[740]>=.14f && scores[740]>=max-.32f){
+                for(float[] view:values)if(view[740]>=.24f){
+                    if(plumage(image,true)==14)return 741;
+                    break;
+                }
             }
             if(count<15&&max<.60)return 0;
             int result=decide(scores);

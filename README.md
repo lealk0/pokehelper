@@ -1,6 +1,8 @@
-# PokeHelper · 0.13.0
+# PokeHelper · 0.14.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
+
+En IA automática, los tipos y las defensas de Oricorio se ajustan según su plumaje. Si no se distingue la forma, se usa la ficha base. El retrato conserva la forma base.
 
 ## Descargas · Downloads
 

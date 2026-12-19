@@ -52,6 +52,7 @@ export function matcher(dex: Entry[]) {
 }
 
 export type Reading = {
+  form?: Reading;
   candidate: number;
   since: number;
   id: number;
@@ -79,4 +80,13 @@ export function advance(
   if (id === current || id === pending)
     return { id, seen: now, candidate: 0, since: 0 };
   return { id: current, seen: before.seen, candidate: id, since: now };
+}
+
+export function advanceBattle(before: Reading, id: number | null, now: number, style: number) {
+  const next = advance(before, id, now);
+  if (id === null) return before;
+  if (next.id !== 741 && next.candidate !== 741)
+    return next.form ? { ...next, form: undefined } : next;
+  const form = advance(before.form ?? empty(), id === 741 ? style : 0, now);
+  return { ...next, form };
 }

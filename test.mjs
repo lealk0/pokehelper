@@ -319,3 +319,22 @@ test("AI zones fit a centered 4:3 viewport and keep sides separate",()=>{
     assert.ok(Math.abs(w*a[0]-Math.max(0,(w-4*h/3)/2))<.01)
   }
 });
+
+import { advanceBattle } from "./src/match.ts";
+test("Oricorio variants update typing and defenses after confirmation", () => {
+  let r = advanceBattle(empty(),741,100,14);
+  r = advanceBattle(r,741,400,14);
+  const profile = () => forGame(dex[740],8,1,r.form?.id);
+  assert.deepEqual(profile().types,["Psychic","Flying"]);
+  assert.match(profile().weak,/Dark/);
+  r = advanceBattle(r,741,650,8);
+  r = advanceBattle(r,0,900,0);
+  assert.equal(r.form.id,14);
+  r = advanceBattle(r,741,1100,8);
+  assert.equal(r.form.id,8);
+  assert.match(profile().immune,/Normal/);
+  assert.deepEqual(forGame(dex[740],8,1,13).types,["Electric","Flying"]);
+  assert.deepEqual(forGame(dex[740],8,1).types,["Fire","Flying"]);
+  r = advanceBattle(advanceBattle(r,25,1200,0),25,1300,0);
+  assert.equal(r.form,undefined);
+});

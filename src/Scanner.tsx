@@ -14,7 +14,7 @@ import {
   type Sample,
 } from "./vision";
 import { dex, localized, findSpecies } from "./data";
-import { matcher, advance, empty } from "./match";
+import { matcher, advanceBattle, empty } from "./match";
 
 import { TeamPanel, readTeams, emptyTeam } from "./TeamPanel";
 import { nicknameID, importParty, type Team } from "./team";
@@ -315,7 +315,8 @@ export function useScanner() {
             const now = performance.now();
             update((prev) => {
               const result = prev.map((r, i) =>
-                ages[i] > 4500 ? empty() : advance(r, ids[i], now),
+                ages[i] > 4500 ? empty() : advanceBattle(r, ids[i], now,
+                  method === "ai" ? Number((i ? s.right : s.left) || 0) : 0),
               );
               return result.every((r, i) => r === prev[i]) ? prev : result;
             });

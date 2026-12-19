@@ -88,11 +88,14 @@ function App() {
     settings: t("Ajustes", "Settings"),
     detail: t("Detalles", "Details"),
   };
-  const lookup = (id: number) => forGame(dex[id - 1], game, lang);
+  const lookup = (id: number, side: number) =>
+    forGame(dex[id - 1], game, lang,
+      side >= 0 && automatic(side) && scan.method === "ai"
+        ? scan.readings[side].form?.id : 0);
   const following = live && screen === "detail" && follow >= 0;
   const waiting = following && automatic(follow) && !scan.readings[follow].id;
   const selected = following ? ids[follow] : fixed;
-  const detail = lookup(selected);
+  const detail = lookup(selected, following ? follow : -1);
   function open(id: number, side = -1) {
     track(live ? side : -1);
     select(id);
@@ -216,7 +219,7 @@ function App() {
                 <span>{t("Calibrar", "Calibrate")} ›</span>
               </button>
             );
-          const s = lookup(id);
+          const s = lookup(id, i);
           return (
             <button
               className="card"

@@ -156,12 +156,13 @@ function evolution(s: Species, g: number, lang: number) {
   }
   return branch(root);
 }
-export function forGame(s: Species, game: number, lang = 0) {
+export function forGame(s: Species, game: number, lang = 0, style = 0) {
   const fallback = s.gen > generation(game);
   const g = fallback ? 9 : generation(game);
   const stats = [...s.stats],
     slots = [...s.slots];
-  let ids = s.typeIds;
+  const dancer = s.id === 741 && [8, 10, 13, 14].includes(style);
+  let ids = dancer ? [style, 3] : s.typeIds;
   // Revert changes from newest to oldest, including each record's final generation.
   for (const [until, field, index, value] of past[s.id] || []) {
     if (until < g) continue;

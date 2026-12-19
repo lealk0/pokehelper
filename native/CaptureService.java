@@ -206,7 +206,7 @@ public final class CaptureService extends Service {
         try{
             mat.put(0,0,rgbCrop,0,3*count);
             int id=vision.classify(mat,side);
-            publish(config,side,Integer.toString(id),"",clocks[side]);
+            publish(config,side,Integer.toString(id),Integer.toString(vision.style()),clocks[side]);
         }finally{mat.release();}
     }
     private void submit(float[] config,int mask,int side){
