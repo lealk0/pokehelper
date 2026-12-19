@@ -1,6 +1,10 @@
-# PokeHelper · 0.17.0
+# PokeHelper · 0.18.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
+
+## Arcanine
+
+La IA contrasta la melena, las marcas y el contorno de Arcanine bajo un mismo cambio de brillo y color. El índice arcanine.txt contiene 14 referencias del modelo PokeVision1025 para Kanto e Hisui, incluidas variantes shiny y espaldas alternativas del Generation 9 Pack y Pokémon Showdown. Cada fila contiene vista (0 espalda, 1 frente), forma y 256 valores cuantizados. Si la forma queda sin confirmar, puedes elegirla en la ficha. Las poses recortadas y los efectos intensos todavía pueden impedir la identificación.
 
 ## Solo combate
 

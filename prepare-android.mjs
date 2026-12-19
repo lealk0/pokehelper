@@ -35,8 +35,8 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 17")
-    .replace(/versionName "[^"]+"/, 'versionName "0.17.0"'),
+    .replace(/versionCode \d+/, "versionCode 18")
+    .replace(/versionName "[^"]+"/, 'versionName "0.18.0"'),
 );
 
 const pkg = base + "java/io/github/lealk0/pokehelper/demo/";
@@ -46,6 +46,7 @@ for (const name of [
   "CaptureService",
   "ScanClock",
   "BattleGate",
+  "ArcanineForm",
   "SpriteLocator",
   "PokeVision",
   "TeamReader",
@@ -101,7 +102,7 @@ cap("sync");
 
 const assets = base+"assets/";
 mkdirSync(assets, { recursive: true });
-for(const file of ["PokeVision1025.onnx","referencias.gz","partes.gz","forms.txt"]){
+for(const file of ["PokeVision1025.onnx","referencias.gz","partes.gz","forms.txt","arcanine.txt"]){
   // AAPT transparently strips .gz. Keep the compressed bytes for GZIPInputStream.
   copyFileSync("native/models/"+file,assets+file.replace(/\.gz$/, ".dat"));
 }

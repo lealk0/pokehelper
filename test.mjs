@@ -410,3 +410,18 @@ test("every selectable form has a distinct offline portrait", () => {
   assert.equal(choices.size,0);
   assert.deepEqual(kinds,{Idle:151, Walk:4, GIF:16, Fija:54});
 });
+
+test("Arcanine keeps national ID when the confirmed form switches on either side", () => {
+  for (const [style, next] of [[59, 10230],[10230,59]]) {
+    let r = empty();
+    for (const [i,value] of [style,style,next,0,style,next,next].entries()) {
+      r=advanceBattle(r,59,200*i,value);
+      if(i===0)continue;
+      const expected=i<6?style:next;
+      const s=forGame(dex[r.id-1],8,0,r.form.id);
+      assert.equal(s.artId,expected);
+      assert.equal(s.region, expected===59?"Kanto":"Hisui");
+      assert.deepEqual(s.types,expected===59?["Fire"]:["Fire","Rock"]);
+    }
+  }
+});

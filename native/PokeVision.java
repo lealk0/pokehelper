@@ -43,6 +43,7 @@ final class PokeVision implements AutoCloseable {
     }
 
     PokeVision(Assets files) throws IOException,OrtException {
+        arcanine.load(files.open("arcanine.txt"));
         readForms(files.open("forms.txt"));
         refs=new Table(files.open("referencias.dat"),256,5110);
         parts=new Table(files.open("partes.dat"),64,136350);
@@ -87,6 +88,7 @@ final class PokeVision implements AutoCloseable {
                 OrtSession.Result outputs=session.run(Collections.singletonMap("rgb",x))){
                 float[][] logits=(float[][])outputs.get(0).getValue();
                 float[][] features=(float[][])outputs.get(1).getValue();
+                arcanine.observe(features,side);
                 embed.create(n,256,CvType.CV_32F);
                 for(int j=0;j<n;j++)embed.put(j,0,features[j]);
                 Core.gemm(embed,vectors,1,empty,0,sim,Core.GEMM_2_T);
@@ -310,6 +312,7 @@ final class PokeVision implements AutoCloseable {
         }
         return distinct/(float)Math.max(6,colors.length);
     }
+    private final ArcanineForm arcanine=new ArcanineForm();
     private int chooseForm(int id,int side,Mat image){
         int index=side*N+id-1,start=refs.start[index],end=refs.start[index+1];
         if(variants[start]==0)return 0;
@@ -319,6 +322,11 @@ final class PokeVision implements AutoCloseable {
             Imgproc.resize(box==null?image:box,small,new Size(64,64),0,0,Imgproc.INTER_NEAREST);
             small.get(0,0,pixels);
         }finally{small.release();if(box!=null)box.release();}
+        if(id==ArcanineForm.KANTO){
+            int coat=arcanine.identify(pixels);
+            if(coat!=0)return coat;
+            if(arcanine.strongShape()!=0)return arcanine.strongShape();
+        }
         float first=-1,second=-1;
         int winner=0;
         for(int k=start;k<end;k++){
@@ -383,9 +391,20 @@ final class PokeVision implements AutoCloseable {
     }
     int classify(Mat image,int side)throws OrtException{
         Arrays.fill(peak,0);
+        arcanine.reset();
         style=0;
         int id=classifyViews(image,side);
         if(id==0)id=alternate(image,side);
+        // Rescue a missed view only when shape and multi-color evidence agree.
+        if(id==0 && arcanine.strongShape()!=0){
+            Mat small=new Mat();
+            try{
+                byte[] pixels=new byte[64*64*3];
+                Imgproc.resize(image,small,new Size(64,64),0,0,Imgproc.INTER_NEAREST);
+                small.get(0,0,pixels);
+                if(arcanine.identify(pixels)==arcanine.strongShape())id=ArcanineForm.KANTO;
+            }finally{small.release();}
+        }
         if(id==741){
             Mat box=focus(image);
             try{style=plumage(box==null?image:box,false);}
