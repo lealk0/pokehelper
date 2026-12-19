@@ -243,9 +243,10 @@ function App() {
                 {live && (manual[i] || overrides[i] >= 0) ? " · M" : ""}
               </h2>
               <LocalSprite
-                asset={art.pack.get(id)}
+                key={s.artId}
+                asset={art.pack.get(s.artId)}
                 play={anim && screen === "battle"}
-                id={s.id}
+                id={s.artId}
                 flip={!!i}
               />
               <small>
@@ -503,9 +504,10 @@ function App() {
         {screen === "detail" && !waiting && (
           <div className="text-center">
             <LocalSprite
-              asset={art.pack.get(selected)}
+              key={detail.artId}
+              asset={art.pack.get(detail.artId)}
               play={anim}
-              id={detail.id}
+              id={detail.artId}
             />
             <h3>
               {code(selected)} {detail.name}{detail.formLabel && " · " + detail.formLabel}

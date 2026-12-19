@@ -1,10 +1,10 @@
-# PokeHelper · 0.15.0
+# PokeHelper · 0.16.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
 ## Formas de combate
 
-En **Leer → IA automática**, cada lado confirma la especie y la forma en dos lecturas. La ficha usa el número nacional y los datos de la variante, incluidas las defensas por tipo. La lectura por nombre conserva la especie base. El retrato de PMD sigue siendo el de la especie base.
+En **Leer → IA automática**, cada lado confirma la especie y la forma en dos lecturas. La ficha usa el número nacional y los datos de la variante, incluidas las defensas por tipo. La lectura por nombre conserva la especie base. En combate y en detalles se muestra el retrato local de la forma confirmada o elegida. Hay 151 animaciones Idle y 4 Walk de PMD, 16 GIF de combate y 54 imágenes fijas. Al desactivar el movimiento se muestra un solo cuadro. Los lotes 250–258 usan los identificadores de variantes y el lote 275 reserva las claves 11000 + tipo para Oricorio. Los sprites personalizados por número nacional siguen disponibles para las formas base. Las miniaturas de búsqueda representan la especie base. Ver créditos de variantes en Ajustes.
 
 Pulsa la ficha y elige **Forma** para corregirla. La corrección afecta solo a ese lado hasta que cambie la especie o vuelvas a **Automática**. También puedes consultar variantes en la Pokédex. Si aparece **Forma ?**, los datos son los de la especie base mientras se confirma la variante.
 

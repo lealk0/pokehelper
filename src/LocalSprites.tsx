@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useState, useEffect, useRef } from "react";
 import { unzipSync, strFromU8 } from "fflate";
+import formCredits from "./formCredits.txt?raw";
 import credits from "./CREDITOS.txt?raw";
 
 type Asset = {
@@ -30,8 +31,8 @@ function loadBatch(id: number) {
       for (const entry of Object.values(meta)) {
         pack.set(entry.id, {
           ...entry,
-          blob: new Blob([new Uint8Array(files[entry.id + ".png"])], {
-            type: "image/png",
+          blob: new Blob([new Uint8Array(files[entry.id + (entry.native ? ".gif" : ".png")])], {
+            type: entry.native ? "image/gif" : "image/png",
           }),
         });
       }
@@ -222,7 +223,7 @@ export function ArtSettings({
         <summary>
           {lang ? "Sprite credits" : "Créditos de sprites"} · PMD SpriteCollab
         </summary>
-        <pre>{credits}</pre>
+        <pre>{credits}{"\n"}{formCredits}</pre>
       </details>
       <div role="status">
         {busy

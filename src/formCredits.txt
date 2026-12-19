@@ -1,0 +1,327 @@
+Variantes · Formes
+PMD SpriteCollab · https://sprites.pmdcollab.org/ · CC BY-NC 4.0
+Pokémon Showdown · https://play.pokemonshowdown.com/sprites/
+Se conservan los archivos gráficos originales. Solo uso no comercial.
+
+0003 Venusaur · Mega — Pokémon Showdown · venusaur-mega.png
+0006 Charizard · Mega X — PMD 0006/0001/Idle — KEVIN0ITACHI, <@!350050109741858829>, <@!479925530129596426>
+0006 Charizard · Mega Y — Pokémon Showdown · charizard-megay.png
+0009 Blastoise · Mega — Pokémon Showdown · blastoise-mega.png
+0015 Beedrill · Mega — Pokémon Showdown · beedrill-mega.gif
+0018 Pidgeot · Mega — Pokémon Showdown · pidgeot-mega.png
+0019 Rattata · Alola — PMD 0019/0001/Idle — <@!319945906600411179>
+0020 Raticate · Alola — PMD 0020/0001/Idle — <@!319945906600411179>, <@!576876006636519434>
+0026 Raichu · Alola — PMD 0026/0001/Idle — <@!544245909639397378>
+0026 Raichu · Mega X — Generation 9 Pack · RAICHU_2.png
+0026 Raichu · Mega Y — Generation 9 Pack · RAICHU_3.png
+0027 Sandshrew · Alola — PMD 0027/0001/Idle — <@!276369635304275968>, <@!544245909639397378>
+0028 Sandslash · Alola — PMD 0028/0001/Idle — <@!544245909639397378>
+0036 Clefable · Mega — Pokémon Showdown · clefable-mega.png
+0037 Vulpix · Alola — PMD 0037/0001/Idle — <@!319945906600411179>, <@!544245909639397378>
+0038 Ninetales · Alola — PMD 0038/0001/Idle — <@!319945906600411179>, <@!544245909639397378>
+0050 Diglett · Alola — PMD 0050/0001/Idle — <@!237286997645983744>
+0051 Dugtrio · Alola — PMD 0051/0001/Idle — <@!319945906600411179>
+0052 Meowth · Alola — PMD 0052/0001/Idle — <@!576876006636519434>
+0052 Meowth · Galar — PMD 0052/0002/Idle — <@!185431200783925249>, <@!330751862590406656>, <@!350050109741858829>
+0053 Persian · Alola — PMD 0053/0001/Walk — <@!872983950732165181>
+0058 Growlithe · Hisui — PMD 0058/0001/Idle — <@!544245909639397378>
+0059 Arcanine · Hisui — PMD 0059/0001/Walk — <@!544245909639397378>, <@!356635814668664832>
+0065 Alakazam · Mega — PMD 0065/0001/Idle — <@!653416391201783856>, <@!544245909639397378>
+0071 Victreebel · Mega — Pokémon Showdown · victreebel-mega.png
+0074 Geodude · Alola — PMD 0074/0001/Idle — <@!319945906600411179>
+0075 Graveler · Alola — PMD 0075/0001/Idle — <@!319945906600411179>
+0076 Golem · Alola — PMD 0076/0001/Idle — <@!319945906600411179>
+0077 Ponyta · Galar — PMD 0077/0001/Idle — JHONY_REX, <@!215638650434617345>, <@!544245909639397378>
+0078 Rapidash · Galar — PMD 0078/0001/Idle — JHONY_REX, <@!544245909639397378>
+0079 Slowpoke · Galar — PMD 0079/0001/Idle — <@!203640888558223361>
+0080 Slowbro · Mega — PMD 0080/0002/Idle — <@!229131140903075840>, <@!356635814668664832>
+0080 Slowbro · Galar — PMD 0080/0001/Idle — <@!872983950732165181>, <@!544245909639397378>
+0083 Farfetch’d · Galar — PMD 0083/0001/Idle — <@!702275233125630042>
+0088 Grimer · Alola — PMD 0088/0001/Idle — <@!237286997645983744>
+0089 Muk · Alola — PMD 0089/0001/Idle — <@!319945906600411179>
+0094 Gengar · Mega — PMD 0094/0001/Idle — <@!653416391201783856>, <@!237286997645983744>, <@!544245909639397378>
+0100 Voltorb · Hisui — PMD 0100/0001/Idle — <@!662304890143375391>
+0101 Electrode · Hisui — PMD 0101/0001/Idle — <@!624279546845200394>, <@!276428982683959296>, <@!255885525204992000>
+0103 Exeggutor · Alola — PMD 0103/0001/Idle — <@!544245909639397378>
+0105 Marowak · Alola — PMD 0105/0001/Idle — <@!356635814668664832>
+0110 Weezing · Galar — PMD 0110/0001/Idle — JHONY_REX, <@!544245909639397378>
+0115 Kangaskhan · Mega — PMD 0115/0001/Idle — <@!157796074457661440>
+0121 Starmie · Mega — Pokémon Showdown · starmie-mega.png
+0122 Mr. Mime · Galar — PMD 0122/0001/Idle — <@!544245909639397378>
+0127 Pinsir · Mega — Pokémon Showdown · pinsir-mega.png
+0128 Tauros · Paldea · Lucha — PMD 0128/0001/Idle — <@!608107243329814529>, <@!360948625901223950>
+0128 Tauros · Paldea · Fuego — PMD 0128/0002/Idle — <@!360948625901223950>
+0128 Tauros · Paldea · Agua — PMD 0128/0003/Idle — <@!702275233125630042>
+0130 Gyarados · Mega — Pokémon Showdown · gyarados-mega.png
+0142 Aerodactyl · Mega — PMD 0142/0001/Idle — <@!330751862590406656>
+0144 Articuno · Galar — PMD 0144/0001/Idle — <@!544245909639397378>
+0145 Zapdos · Galar — PMD 0145/0001/Idle — JHONY_REX, <@!330751862590406656>
+0146 Moltres · Galar — PMD 0146/0001/Idle — JHONY_REX
+0149 Dragonite · Mega — Pokémon Showdown · dragonite-mega.png
+0150 Mewtwo · Mega X — Pokémon Showdown · mewtwo-megax.gif
+0150 Mewtwo · Mega Y — PMD 0150/0002/Idle — <@!702275233125630042>
+0154 Meganium · Mega — Pokémon Showdown · meganium-mega.png
+0157 Typhlosion · Hisui — PMD 0157/0001/Idle — <@!330751862590406656>, <@!157796074457661440>
+0160 Feraligatr · Mega — Pokémon Showdown · feraligatr-mega.png
+0181 Ampharos · Mega — Pokémon Showdown · ampharos-mega.gif
+0194 Wooper · Paldea — PMD 0194/0002/Idle — <@!402958234371227648>
+0199 Slowking · Galar — PMD 0199/0001/Idle — <@!229131140903075840>
+0208 Steelix · Mega — PMD 0208/0001/Idle — <@!544245909639397378>
+0211 Qwilfish · Hisui — PMD 0211/0001/Idle — <@!702275233125630042>, <@!488809643838144543>
+0212 Scizor · Mega — Pokémon Showdown · scizor-mega.gif
+0214 Heracross · Mega — Pokémon Showdown · heracross-mega.png
+0215 Sneasel · Hisui — PMD 0215/0001/Idle — <@!576876006636519434>
+0222 Corsola · Galar — PMD 0222/0001/Idle — <@!702275233125630042>
+0227 Skarmory · Mega — PMD 0227/0001/Idle — <@!225949425292410880>
+0229 Houndoom · Mega — PMD 0229/0001/Idle — <@!276369635304275968>
+0248 Tyranitar · Mega — PMD 0248/0001/Idle — <@!702275233125630042>
+0254 Sceptile · Mega — PMD 0254/0001/Idle — <@!356635814668664832>
+0257 Blaziken · Mega — Pokémon Showdown · blaziken-mega.gif
+0260 Swampert · Mega — Pokémon Showdown · swampert-mega.png
+0263 Zigzagoon · Galar — PMD 0263/0001/Idle — <@!702275233125630042>, <@!402958234371227648>
+0264 Linoone · Galar — PMD 0264/0001/Idle — <@!544245909639397378>
+0282 Gardevoir · Mega — PMD 0282/0001/Idle — <@!544245909639397378>
+0302 Sableye · Mega — PMD 0302/0001/Idle — <@!356635814668664832>
+0303 Mawile · Mega — PMD 0303/0001/Idle — <@!544245909639397378>
+0306 Aggron · Mega — Pokémon Showdown · aggron-mega.png
+0308 Medicham · Mega — PMD 0308/0001/Idle — <@!702275233125630042>
+0310 Manectric · Mega — PMD 0310/0001/Idle — <@!276369635304275968>
+0319 Sharpedo · Mega — PMD 0319/0001/Idle — <@!544245909639397378>
+0323 Camerupt · Mega — PMD 0323/0001/Idle — <@!330751862590406656>
+0334 Altaria · Mega — PMD 0334/0001/Idle — <@!356635814668664832>
+0351 Castform · Sol — PMD 0351/0001/Idle — CHUNSOFT
+0351 Castform · Lluvia — PMD 0351/0002/Idle — CHUNSOFT
+0351 Castform · Nieve — PMD 0351/0003/Idle — CHUNSOFT
+0354 Banette · Mega — PMD 0354/0001/Idle — <@!544245909639397378>
+0358 Chimecho · Mega — Pokémon Showdown · chimecho-mega.png
+0359 Absol · Mega — PMD 0359/0001/Idle — <@!237286997645983744>
+0359 Absol · Mega Z — Pokémon Showdown · absol-megaz.png
+0362 Glalie · Mega — PMD 0362/0001/Idle — <@!544245909639397378>
+0373 Salamence · Mega — Pokémon Showdown · salamence-mega.gif
+0376 Metagross · Mega — Pokémon Showdown · metagross-mega.png
+0380 Latias · Mega — PMD 0380/0001/Idle — <@!356635814668664832>
+0381 Latios · Mega — PMD 0381/0001/Idle — <@!356635814668664832>
+0382 Kyogre · Primigenio — PMD 0382/0001/Idle — <@!544245909639397378>
+0383 Groudon · Primigenio — PMD 0383/0001/Idle — <@!544245909639397378>
+0384 Rayquaza · Mega — PMD 0384/0001/Idle — <@!276369635304275968>
+0386 Deoxys · Ataque — PMD 0386/0001/Idle — CHUNSOFT
+0386 Deoxys · Defensa — PMD 0386/0002/Idle — CHUNSOFT
+0386 Deoxys · Velocidad — PMD 0386/0003/Idle — CHUNSOFT
+0398 Staraptor · Mega — Generation 9 Pack · STARAPTOR_1.png
+0413 Wormadam · Sandy — PMD 0413/0001/Idle — CHUNSOFT
+0413 Wormadam · Trash — PMD 0413/0002/Idle — CHUNSOFT
+0428 Lopunny · Mega — PMD 0428/0001/Idle — <@!702275233125630042>
+0445 Garchomp · Mega — Pokémon Showdown · garchomp-mega.gif
+0445 Garchomp · Mega Z — Pokémon Showdown · garchomp-megaz.png
+0448 Lucario · Mega — PMD 0448/0001/Idle — <@!544245909639397378>
+0448 Lucario · Mega Z — Pokémon Showdown · lucario-megaz.png
+0460 Abomasnow · Mega — Pokémon Showdown · abomasnow-mega.gif
+0475 Gallade · Mega — PMD 0475/0001/Idle — <@!702275233125630042>
+0478 Froslass · Mega — Pokémon Showdown · froslass-mega.png
+0479 Rotom · Calor — PMD 0479/0001/Idle — <@!229131140903075840>
+0479 Rotom · Lavado — PMD 0479/0002/Idle — <@!356635814668664832>
+0479 Rotom · Frío — PMD 0479/0003/Idle — <@!229131140903075840>
+0479 Rotom · Ventilador — PMD 0479/0004/Idle — <@!356635814668664832>
+0479 Rotom · Corte — PMD 0479/0005/Idle — <@!702275233125630042>
+0483 Dialga · Origen — PMD 0483/0001/Idle — <@!544245909639397378>
+0484 Palkia · Origen — PMD 0484/0001/Idle — <@!544245909639397378>
+0485 Heatran · Mega — Pokémon Showdown · heatran-mega.png
+0487 Giratina · Origen — PMD 0487/0001/Idle — CHUNSOFT
+0492 Shaymin · Cielo — PMD 0492/0001/Idle — CHUNSOFT, <@!356635814668664832>, <@!365627932888268800>
+0500 Emboar · Mega — Pokémon Showdown · emboar-mega.png
+0503 Samurott · Hisui — PMD 0503/0001/Idle — <@!544245909639397378>
+0530 Excadrill · Mega — PMD 0530/0001/Idle — <@!608107243329814529>, <@!229131140903075840>, <@!272761782269902848>
+0531 Audino · Mega — Pokémon Showdown · audino-mega.png
+0545 Scolipede · Mega — Generation 9 Pack · SCOLIPEDE_1.png
+0549 Lilligant · Hisui — PMD 0549/0001/Idle — GUSTAVOMUSINTG, <@!229131140903075840>
+0550 Basculin · Blue Striped — PMD 0550/0001/Idle — <@!872983950732165181>
+0550 Basculin · White Striped — PMD 0550/0002/Idle — <@!872983950732165181>, <@!229131140903075840>
+0554 Darumaka · Galar — PMD 0554/0001/Idle — <@!402958234371227648>
+0555 Darmanitan · Zen — PMD 0555/0001/Walk — <@!544245909639397378>
+0555 Darmanitan · Galar — PMD 0555/0002/Idle — <@!544245909639397378>, <@!229131140903075840>
+0555 Darmanitan · Galar Zen — Pokémon Showdown · darmanitan-galarzen.gif
+0560 Scrafty · Mega — PMD 0560/0001/Walk — <@!608107243329814529>, <@!229131140903075840>, <@!356635814668664832>
+0562 Yamask · Galar — PMD 0562/0001/Idle — <@!823932975916777512>
+0570 Zorua · Hisui — PMD 0570/0001/Idle — <@!779213287576436746>
+0571 Zoroark · Hisui — PMD 0571/0001/Idle — <@!544245909639397378>, <@!157796074457661440>
+0604 Eelektross · Mega — PMD 0604/0001/Idle — <@!276369635304275968>
+0609 Chandelure · Mega — Pokémon Showdown · chandelure-mega.png
+0618 Stunfisk · Galar — Pokémon Showdown · stunfisk-galar.png
+0623 Golurk · Mega — Pokémon Showdown · golurk-mega.png
+0628 Braviary · Hisui — PMD 0628/0001/Idle — <@!229131140903075840>, <@!544245909639397378>
+0641 Tornadus · Tótem — Pokémon Showdown · tornadus-therian.gif
+0642 Thundurus · Tótem — Pokémon Showdown · thundurus-therian.gif
+0645 Landorus · Tótem — PMD 0645/0001/Idle — <@!608107243329814529>, <@!544245909639397378>
+0646 Kyurem · Negro — PMD 0646/0001/Idle — <@!276369635304275968>
+0646 Kyurem · Blanco — PMD 0646/0002/Idle — <@!276369635304275968>
+0647 Keldeo · Resolute — Pokémon Showdown · keldeo-resolute.gif
+0648 Meloetta · Pirouette — PMD 0648/0001/Idle — <@!544245909639397378>
+0652 Chesnaught · Mega — Pokémon Showdown · chesnaught-mega.png
+0655 Delphox · Mega — Pokémon Showdown · delphox-mega.png
+0658 Greninja · Ash — Pokémon Showdown · greninja-ash.png
+0658 Greninja · Mega — Pokémon Showdown · greninja-mega.png
+0668 Pyroar · Mega — Generation 9 Pack · PYROAR_1.png
+0670 Floette · Eternal — PMD 0670/0005/Idle — <@!356635814668664832>
+0670 Floette · Mega — PMD 0670/0006/Idle — <@!608107243329814529>, <@!272761782269902848>
+0678 Meowstic · ♀ — PMD 0678/0000/0000/0002/Idle — <@!319945906600411179>, <@!350050109741858829>
+0678 Meowstic · Mega ♂ — Generation 9 Pack · MEOWSTIC_2.png
+0678 Meowstic · Mega ♀ — Pokémon Showdown · meowstic-fmega.png
+0681 Aegislash · Filo — PMD 0681/0001/Idle — <@!276369635304275968>
+0687 Malamar · Mega — Generation 9 Pack · MALAMAR_1.png
+0689 Barbaracle · Mega — Generation 9 Pack · BARBARACLE_1.png
+0691 Dragalge · Mega — PMD 0691/0001/Idle — <@!608107243329814529>, <@!229131140903075840>, <@!272761782269902848>
+0701 Hawlucha · Mega — PMD 0701/0001/Idle — <@!356635814668664832>, <@!229131140903075840>
+0705 Sliggoo · Hisui — PMD 0705/0001/Idle — <@!356635814668664832>
+0706 Goodra · Hisui — PMD 0706/0001/Idle — <@!356635814668664832>
+0713 Avalugg · Hisui — PMD 0713/0001/Idle — <@!544245909639397378>, <@!356635814668664832>
+0718 Zygarde · Completa — PMD 0718/0002/Idle — <@!544245909639397378>
+0718 Zygarde · 10 % — PMD 0718/0001/Idle — <@!544245909639397378>, <@!704349360929898516>
+0719 Diancie · Mega — PMD 0719/0001/Idle — <@!544245909639397378>
+0720 Hoopa · Unbound — PMD 0720/0001/Idle — <@!237286997645983744>
+0724 Decidueye · Hisui — PMD 0724/0001/Idle — <@!544245909639397378>
+0740 Crabominable · Mega — Pokémon Showdown · crabominable-mega.png
+0741 Oricorio · Apasionado — PMD 0741/Idle — <@!544245909639397378>
+0741 Oricorio · Animado — PMD 0741/0001/Idle — <@!544245909639397378>
+0741 Oricorio · Plácido — PMD 0741/0002/Idle — <@!544245909639397378>
+0741 Oricorio · Refinado — PMD 0741/0003/Idle — <@!544245909639397378>
+0745 Lycanroc · Nocturno — PMD 0745/0001/Idle — <@!544245909639397378>
+0745 Lycanroc · Crepúsculo — PMD 0745/0002/Idle — <@!356635814668664832>
+0746 Wishiwashi · Banco — PMD 0746/0001/Idle — <@!276369635304275968>
+0768 Golisopod · Mega — Pokémon Showdown · golisopod-mega.png
+0778 Mimikyu · Busted — PMD 0778/0001/Idle — <@!544245909639397378>
+0780 Drampa · Mega — PMD 0780/0001/Idle — <@!608107243329814529>, <@!229131140903075840>, <@!272761782269902848>
+0800 Necrozma · Crepúsculo — Pokémon Showdown · necrozma-duskmane.gif
+0800 Necrozma · Dawn — Pokémon Showdown · necrozma-dawnwings.gif
+0800 Necrozma · Ultra — PMD 0800/0003/Idle — <@!544245909639397378>
+0801 Magearna · Original — PMD 0801/0001/Idle — <@!576876006636519434>
+0845 Cramorant · Gulping — Pokémon Showdown · cramorant-gulping.png
+0845 Cramorant · Gorging — Pokémon Showdown · cramorant-gorging.png
+0849 Toxtricity · Low Key — PMD 0849/0001/Idle — <@!702275233125630042>
+0870 Falinks · Mega — Generation 9 Pack · FALINKS_1.png
+0875 Eiscue · Noice — PMD 0875/0001/Idle — <@!356635814668664832>, <@!544245909639397378>
+0876 Indeedee · ♀ — PMD 0876/0000/0000/0002/Idle — <@!702275233125630042>
+0877 Morpeko · Hangry — PMD 0877/0001/Idle — <@!356635814668664832>, <@!702275233125630042>
+0888 Zacian · Supremo — PMD 0888/0001/Idle — JHONY_REX, <@!544245909639397378>
+0889 Zamazenta · Supremo — PMD 0889/0001/Idle — FERMRACK, <@!272761782269902848>
+0890 Eternatus · Eternamax — PMD 0890/0001/Idle — <@!702275233125630042>, <@!350050109741858829>
+0892 Urshifu · Fluido — PMD 0892/0001/Idle — <@!544245909639397378>
+0893 Zarude · Dada — Pokémon Showdown · zarude-dada.png
+0898 Calyrex · Glacial — Pokémon Showdown · calyrex-ice.gif
+0898 Calyrex · Espectral — Pokémon Showdown · calyrex-shadow.png
+0901 Ursaluna · Luna carmesí — PMD 0901/0001/Idle — <@!229131140903075840>
+0902 Basculegion · ♀ — PMD 0902/0000/0000/0002/Idle — <@!229131140903075840>
+0905 Enamorus · Tótem — PMD 0905/0001/Idle — <@!544245909639397378>
+0916 Oinkologne · ♀ — Pokémon Showdown · oinkologne-f.png
+0952 Scovillain · Mega — Pokémon Showdown · scovillain-mega.png
+0964 Palafin · Heroica — PMD 0964/0001/Idle — <@!350050109741858829>
+0970 Glimmora · Mega — Pokémon Showdown · glimmora-mega.png
+0978 Tatsugiri · Droopy — PMD 0978/0002/Idle — <@!217899432652308480>, <@!356635814668664832>
+0978 Tatsugiri · Stretchy — PMD 0978/0001/Idle — <@!217899432652308480>, <@!544245909639397378>
+0978 Tatsugiri · Mega Curly — PMD 0978/0003/Idle — <@!356635814668664832>
+0978 Tatsugiri · Mega Droopy — Pokémon Showdown · tatsugiri-droopymega.png
+0978 Tatsugiri · Mega Stretchy — Pokémon Showdown · tatsugiri-stretchymega.png
+0982 Dudunsparce · Three Segment — Pokémon Showdown · dudunsparce-threesegment.png
+0998 Baxcalibur · Mega — Pokémon Showdown · baxcalibur-mega.png
+0999 Gimmighoul · Roaming — PMD 0999/0001/Idle — <@!350050109741858829>
+1017 Ogerpon · Wellspring — PMD 1017/0001/Idle — <@!544245909639397378>
+1017 Ogerpon · Hearthflame — PMD 1017/0002/Idle — <@!544245909639397378>
+1017 Ogerpon · Cornerstone — PMD 1017/0003/Idle — <@!544245909639397378>
+1024 Terapagos · Terastal — PMD 1024/0001/Idle — <@!350050109741858829>, <@!702275233125630042>
+1024 Terapagos · Stellar — Pokémon Showdown · terapagos-stellar.gif
+
+Generation 9 Pack v3.3.8
+Scripts:
+-Caruban
+-Lucidious89
+-Eskiss (Legend Plate script based on)
+-StCooler (Original PLA Expansion script for Gen 8 Project in v18 and Status sprites)
+-PorousMist and curryofthepast (Adapting the PLA Expansion script script for v19.1 use)
+
+PBS:
+-Caruban
+-Lucidious89
+-PorousMist (Updated the abilities, items, and moves description)
+-DJChaos (TM Items)
+-Futuresushi (Shortened abilities and moves description)
+
+Pokemon Battler Sprites:
+-Gen 1-5 Pokemon Sprites	- veekun
+-Gen 6 Pokemon Sprites		- All Contributors To Smogon X/Y Sprite Project
+-Gen 7 Pokemon Sprites		- All Contributors To Smogon Sun/Moon Sprite Project
+-Gen 8 Pokemon Sprites		- All Contributors To Smogon Sword/Shield Sprite Project
+-PLA Pokemon Sprites		- Smogon Gen8 Sprite Project
+(https://www.smogon.com/forums/threads/smogon-sprite-project.3647722/)
+Blaquaza, KingOfThe-X-Roads, KattenK, Travis, G.E.Z., SpheX, Hematite, SelenaArmorclaw
+-Gen 9 Pokemon Sprites		- KingOfThe-X-Roads, Mak, Caruban, jinxed, leParagon, Sopita_Yorita, Azria, Mashirosakura,
+JordanosArt, Abnayami, OldSoulja, Katten, Divaruta 666, Clara, Skyflyer, AshnixsLaw, ace_stryfe
+-Gen 9 Vanilla style sprites	- KingOfThe-X-Roads, Mak, Caruban, jinxed, leParagon, Sopita_Yorita, Azria, Mashirosakura, JordanosArt, Scept, NanaelJustice, SoyChim, KRLW890, AnonAlpaca, PokeJminer, Red7246, Carmanekko, Eduar, Lykeron, GriloKapu10, Mesayas, Erkey830, QDylm, PorousMist, OldSoulja, AlexandreV2.0, Z-nogyroP, lennybitao, Ruben1986, GRAFAIAIMX
+Blaquaza, KattenK, Travis, G.E.Z., SpheX, Hematite
+-PLZA sprites			- Caruban, ace_stryfe, KingOfThe-X-Roads, camiloveso, Mak
+
+Pokemon Icon Sprites:
+-Gen 1-6 Pokemon Icon Sprites	- Alaguesia, harveydentmd
+-Gen 7 Pokemon Icon Sprites	- Marin, MapleBranchWing, Contributors to the DS Styled Gen 7+ Repository
+-Gen 8 Icon Sprites		- Larry Turbo, Leparagon, magnusbanette
+-Shiny Icon Sprites		- StarrWolf, Pokemon Shattered Light Team
+-PLA Pokemon Icon Sprites	- LuigiTKO
+-Shiny PLA Pokemon Icon Sprites	- StarrWolf (recolored from LuigiTKO icons)
+-Gen 9 Icon Sprites		- ezerart, JordanosArt
+-Shiny Gen 9 Icon Sprites	- ezerart, JordanosArt
+-PLA Vanilla Icon Sprites	- LuigiTKO, Pikafan2000, Cesare_CBass, Vent, Cesare_Cbass, MultiDiegoDani, leParagon, JWNutz
+and thanks for 
+Pokémon Icons Act 2.9 - Teracristalizando
+(https://whackahack.com/foro/threads/pokemon-icons-act-2-9-teracristalizando-07-08-2022.63896/)
+-Gen 9 Vanilla Icon Sprites	- Vent, Katten, leParagon, Cesare_CBass, AlexandreV2.0, Carmanekko, GRAFAIAIMX
+also thanks to Axel Loquendo, CarmaNekko, Divaruta 666, Okyo, JLauz735, and ClaraDragon for
+Iconos 9na Gen gba completos (https://whackahack.com/foro/threads/iconos-9na-gen-gba-completos-act-04-03-2023.67908/)
+-PLZA Icon Sprites		- ezerart, camiloveso, Caruban
+
+Pokemon Gen 9 Overworld sprites:
+-Gen 1-5 Pokemon Overworlds	- MissingLukey, help-14, Kymoyonian, cSc-A7X, 2and2makes5, Pokegirl4ever, Fernandojl, Silver-Skies, TyranitarDark, Getsuei-H, Kid1513, Milomilotic11, Kyt666, kdiamo11, Chocosrawlooid, Syledude, Gallanty, Gizamimi-Pichu, 2and2makes5, Zyon17,LarryTurbo, spritesstealer, LarryTurbo
+-Gen 6+ Berry Tree Overworlds	- Anarlaurendil
+-Gen 6 Pokemon Overworlds	- princess-pheonix, LunarDusk, Wolfang62, TintjeMadelintje101, piphybuilder88
+-Gen 7 Pokemon Overworlds	- Larry Turbo, princess-pheonix
+-Gen 8 Pokemon Overworlds	- SageDeoxys, Wolfang62, LarryTurbo, tammyclaydon
+-PLA Pokemon Overworlds		- Boonzeet, DarkusShadow, princess-phoenix, Ezeart, WolfPP
+-Gen 9 Pokemon Overworlds	- Azria, DarkusShadow, EduarPokeN, Carmanekko, StarWolff, Caruban
+-PLZA Pokemon Overworlds        - DarkusShadow
+
+Pokemon Footprints :
+-Gen PLA-9 Pokemon Footprints	- Caruban
+
+Pokemon Cries:
+-Gen 1-6 Pokemon Cries		- Rhyden
+-Gen 7 Pokemon Cries		- Marin, Rhyden
+-Gen 8 Pokemon Cries		- Zeak6464
+-PLA Pokemon Cries		- Morningdew
+-Gen 9 Pokemon Cries		- 
+Edited from Lightblade's Absol Gen 9 Cries compilation video
+https://www.youtube.com/watch?v=KV6k3G62oT0
+Edited from HeroLinik's Pokemon Scarlet and Violet - Walking Wake and Iron Leaves Cries video
+https://www.youtube.com/watch?v=weH2W3mQ35Y
+Edited from HeroLinik's Pokemon Scarlet and Violet - All Teal Mask Cries video
+https://www.youtube.com/watch?v=pQr9z4ryE40
+Edited from Joya in UK's Indigo Disk Cries video
+https://www.youtube.com/watch?v=2Qqr9IzgcKE
+-Mega Pokemon Cries (PLZA)		- 
+Edited by DarkWolf13 from HeroLinik's Pokemon Legends Z-A - ALL MEGA EVOLUTION CRIES (Includes MEGA DIMENSION) video
+https://www.youtube.com/watch?v=RICm--Uowf8
+
+Item sprites:
+-Gen 9 item sprites	- lichenprincess, Caruban, jinxed
+-PLA item sprites	- AztecCroc, 3DJackArt, Caruban, lichenprincess
+-PLZA item sprites	- Caruban
+
+Pokeballs battle animation and summary icon:
+-Caruban
+-WolfPP (Beast ball battle animation)
+
+Compilation of Resources:
+-Gen 9 Pack		- Caruban
+-Gen 8/9 Resized Sprites- http404error
+-Gen 8 Pack		- Golisopod User, UberDunsparce
+
+Full PLA-Gen 9 Sprites Credit List:
+https://docs.google.com/spreadsheets/d/1T-KC-4XDOeFKq0Z6tfN6Sz4JIlpaK7B8A0lbmBg9fNY/edit?usp=sharing
+
+And let me know if there is someone that I forget to mentions here.

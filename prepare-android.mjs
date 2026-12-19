@@ -35,8 +35,8 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 15")
-    .replace(/versionName "[^"]+"/, 'versionName "0.15.0"'),
+    .replace(/versionCode \d+/, "versionCode 16")
+    .replace(/versionName "[^"]+"/, 'versionName "0.16.0"'),
 );
 
 const pkg = base + "java/io/github/lealk0/pokehelper/demo/";

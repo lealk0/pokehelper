@@ -375,3 +375,38 @@ test("Variant profiles have valid combat fields and isolated base records", () =
   assert.deepEqual(forGame(dex[5],8,1,10035).types,["Fire","Flying"]);
   assert.deepEqual(forGame(dex[491],8,1,10006).types,["Grass","Flying"]);
 });
+test("every selectable form has a distinct offline portrait", () => {
+  const choices = new Set();
+  for (const s of dex) {
+    assert.equal(forGame(s, 8).artId, s.id);
+    for (const {key} of formOptions(s.id, 0)) {
+      const {artId} = forGame(s, 8, 0, key);
+      assert.ok(artId > dex.length && !choices.has(artId));
+      choices.add(artId);
+    }
+  }
+  assert.equal(choices.size,225);
+  assert.equal(forGame(dex[5],8,0,10171).artId,6);
+  const kinds = {};
+  for (const batch of new Set([...choices].map(id=>Math.floor((id-1)/40)))) {
+    const files = unzipSync(readFileSync("public/art/"+batch+".zip"));
+    for (const m of JSON.parse(strFromU8(files["index.json"]))) {
+      assert.ok(choices.delete(m.id));
+      assert.equal(Math.floor((m.id-1)/40),batch);
+      kinds[m.kind]=(kinds[m.kind]||0)+1;
+      const data=Buffer.from(files[m.id+(m.native?".gif":".png")]);
+      assert.ok(m.times.every(t=>t>0));
+      if (m.native) {
+        assert.equal(data.toString("ascii",0,3),"GIF");
+        assert.equal(data.readUInt16LE(6),m.w);
+        assert.equal(data.readUInt16LE(8),m.h);
+      } else {
+        assert.equal(data.readUInt32BE(16),m.w*m.times.length);
+        assert.equal(data.readUInt32BE(20),m.h*m.rows);
+        assert.equal(m.times.length===1,m.kind==="Fija");
+      }
+    }
+  }
+  assert.equal(choices.size,0);
+  assert.deepEqual(kinds,{Idle:151, Walk:4, GIF:16, Fija:54});
+});
