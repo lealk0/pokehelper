@@ -447,3 +447,22 @@ test("pattern banks cover both views with valid geometry and form IDs", () => {
   }
   assert.equal(p,bytes.length);
 });
+
+import { MEGA_CHOICE, resolveMega } from "./src/match.ts";
+test("only repeated Mega ties prompt and the answer expires on a switch", () => {
+  let r=advanceBattle(empty(),MEGA_CHOICE,100,0);
+  assert.equal(r.id,0);
+  r=advanceBattle(r,MEGA_CHOICE,400,0);
+  assert.equal(r.id,MEGA_CHOICE);
+  assert.equal(resolveMega(r).id,0);
+  r={...r,choice:381};
+  r=advanceBattle(r,MEGA_CHOICE,700,0);
+  assert.equal(resolveMega(r).form.id,10063);
+  assert.equal(resolveMega({...r,choice:380}).form.id,10062);
+  assert.equal(resolveMega(advanceBattle(r,0,1000,0)).id,381);
+  assert.equal(resolveMega(advanceBattle(r,0,3000,0)).id,0);
+  r=advanceBattle(advanceBattle(r,6,800,0),6,1200,0);
+  assert.equal(resolveMega(r).id,6);
+  r=advanceBattle(advanceBattle(r,MEGA_CHOICE,1500,0),MEGA_CHOICE,1700,0);
+  assert.equal(resolveMega(r).id,0);
+});

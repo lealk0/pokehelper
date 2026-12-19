@@ -161,6 +161,18 @@ function App() {
     </div>
   );
   const back = () => show(screen === "detail" ? origin : "battle");
+  const needsChoice = (i: number) => autoForm(i) && scan.tied[i] && !scan.readings[i].id;
+  const megaQuestion = (i: number) => (
+    <div className="megaChoice" role="group" aria-label={role[i]}>
+      <p>{t("¿Cuál es?", "Which one?")}</p>
+      {([380,381] as const).map(id => (
+        <button key={id} onClick={() => {
+          correct(i,-1);
+          scan.chooseMega(i,id);
+        }}>Mega {localized(dex[id - 1],lang)}</button>
+      ))}
+    </div>
+  );
   const badges = (s: typeof detail) => (
     <div className="tags flex justify-center">
       {s.types.map((k) => (
@@ -209,6 +221,12 @@ function App() {
       </header>
       <section className="cards grid grid-cols-2">
         {ids.map((id, i) => {
+          if (needsChoice(i)) return (
+            <section className="card pending" key={i}>
+              <h2>{role[i]}</h2>
+              {megaQuestion(i)}
+            </section>
+          );
           if (automatic(i) && !scan.readings[i].id)
             return (
               <button
@@ -498,7 +516,8 @@ function App() {
             {pager}
           </>
         )}
-        {screen === "detail" && waiting && (
+        {screen === "detail" && waiting && needsChoice(follow) && megaQuestion(follow)}
+        {screen === "detail" && waiting && !needsChoice(follow) && (
           <p>
             {role[follow]} · {t("Buscando…", "Scanning…")}
           </p>
@@ -515,6 +534,11 @@ function App() {
               {code(selected)} {detail.name}{detail.formLabel && " · " + detail.formLabel}
             </h3>
             {badges(detail)}
+            {following && autoForm(follow) && scan.tied[follow] && (
+              <button onClick={() => scan.chooseMega(follow)}>
+                {t("Cambiar elección", "Change choice")}
+              </button>
+            )}
             {choices.length > 0 && (
               <label className="formChoice">
                 {t("Forma", "Form")}

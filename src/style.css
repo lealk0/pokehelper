@@ -524,3 +524,21 @@ dialog:has(.scanner) {
 .formChoice { display:flex; gap:.6em; align-items:center; justify-content:center; margin:.6em auto; }
 .formChoice select { color:inherit; background:#17223c; border:1px solid #526587; border-radius:5px; max-width:65%; padding:.3em .55em; }
 .card small { white-space:normal; line-height:1.1; }
+
+.megaChoice {
+  display:grid;
+  gap:.7rem;
+  width:min(100%,16rem);
+  text-align:center;
+  margin:auto;
+}
+.megaChoice button {
+  width:100%;
+  min-height:3rem;
+  padding:.45rem;
+  background:#14213a;
+  color:#f4f7ff;
+  border:1px solid #526587;
+  border-radius:.45rem;
+}
+.megaChoice button:is(:active,:focus-visible) { border-color:var(--cyan); }

@@ -61,7 +61,7 @@ final class SpritePatterns {
     private final int[] red=new int[32768],green=new int[32768],blue=new int[32768];
     private final int[] rr=new int[14],gg=new int[14],bb=new int[14];
     private int width,height;
-    int species,form,runnerSpecies;
+    int species,form,runnerSpecies,runnerForm;
     boolean flat;
     float best,second;
     SpritePatterns(InputStream raw)throws IOException{
@@ -70,7 +70,7 @@ final class SpritePatterns {
         }
     }
     void match(Mat src,int side){
-        flat=false;species=form=runnerSpecies=0;best=second=0;
+        flat=false;species=form=runnerSpecies=runnerForm=0;best=second=0;
         int w=src.cols(),h=src.rows();
         if(Math.min(w,h)<24)return;
         float ratio=Math.min(1f,LIMIT/(float)Math.max(w,h));
@@ -152,9 +152,9 @@ final class SpritePatterns {
         }
         if(score<.44f)return;
         if(score>best){
-            if(p.id!=species||p.form!=form){second=best;runnerSpecies=species;}
+            if(p.id!=species||p.form!=form){second=best;runnerSpecies=species;runnerForm=form;}
             best=score;species=p.id;form=p.form;
-        }else if((p.id!=species||p.form!=form)&&score>second){second=score;runnerSpecies=p.id;}
+        }else if((p.id!=species||p.form!=form)&&score>second){second=score;runnerSpecies=p.id;runnerForm=p.form;}
     }
     private float verify(Pattern p,float left,float topY,float scale){
         int hits=0,colors=0,twice=0;

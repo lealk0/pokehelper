@@ -14,7 +14,7 @@ import {
   type Sample,
 } from "./vision";
 import { dex, localized, findSpecies, forGame } from "./data";
-import { matcher, advanceBattle, empty } from "./match";
+import { matcher, advanceBattle, empty, MEGA_CHOICE, resolveMega } from "./match";
 
 import { TeamPanel, readTeams, emptyTeam } from "./TeamPanel";
 import { nicknameID, importParty, type Team } from "./team";
@@ -187,7 +187,12 @@ export function useScanner() {
     catch { return true; }
   });
   const [stale, delay] = useState(false);
-  const [readings, update] = useState([empty(), empty()]);
+  const [signals, update] = useState([empty(), empty()]);
+  const readings = signals.map(resolveMega);
+  const tied = signals.map(r => r.id === MEGA_CHOICE);
+  function chooseMega(side: number, choice?: 380 | 381) {
+    update(old => old.map((r,i) => i === side && r.id === MEGA_CHOICE ? { ...r, choice } : r));
+  }
   const last = useRef([0, 0]);
   const expired = useRef([false, false]);
   function reset() {
@@ -291,7 +296,7 @@ export function useScanner() {
             last.current[i] = revision;
             expired.current[i] = false;
             if (method === "ai") {
-              const id = aiSpecies(text[i]);
+              const id = text[i] === String(MEGA_CHOICE) ? MEGA_CHOICE : aiSpecies(text[i]);
               text[i] = "";
               from[i] = id ? "IA" : "—";
               return id;
@@ -383,7 +388,7 @@ export function useScanner() {
     rename,
     saved,
     lines,
-    readings,
+    readings, tied, chooseMega,
     error,
     stale,
   };
@@ -1050,7 +1055,7 @@ export function Scanner({
               {r} · {s.sources[i]} {s.lines[i] || ""}
               <br />
               <em>
-                {s.readings[i].id
+                {s.tied[i] && !s.readings[i].id ? "Mega Latias / Mega Latios" : s.readings[i].id
                   ? [localized(dex[s.readings[i].id - 1], lang),
                      forGame(dex[s.readings[i].id - 1], 8, lang, s.readings[i].form?.id).formLabel]
                       .filter(Boolean).join(" · ")

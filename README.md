@@ -1,6 +1,10 @@
-# PokeHelper · 0.19.0
+# PokeHelper · 0.20.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
+
+## Mega Latias y Mega Latios
+
+En IA automática aparece una pregunta en la propia ficha solo si se confirman dos coincidencias fuertes y casi iguales entre Mega Latias y Mega Latios. Las formas normales y las lecturas de baja confianza no generan preguntas. Toca una opción y, para corregirla, abre la ficha y pulsa Cambiar elección. La respuesta es independiente para cada lado. Caduca al salir del combate o al cambiar el Pokémon detectado en ese lado. Si se sustituyen entre sí sin una transición detectable, usa Cambiar elección.
 
 ## Reconocimiento de patrones
 

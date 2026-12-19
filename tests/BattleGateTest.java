@@ -27,6 +27,20 @@ public class BattleGateTest {
         for(int i=2;i<5;i++)g.step(pair(59,6),i*300);
         assert g.confirmed[0]==59 && g.confirmed[2]==10230;
         assert g.confirmed[1]==6 && g.confirmed[3]==0;
+        assert identicalMegas(380,10062,.96f,381,10063,.95f);
+        assert identicalMegas(381,10063,.81f,380,10062,.78f);
+        assert !identicalMegas(380,380,.98f,381,381,.98f);
+        assert !identicalMegas(380,10062,.59f,381,10063,.59f);
+        assert !identicalMegas(380,10062,.98f,381,10063,.83f);
+        assert !identicalMegas(146,146,.98f,145,145,.98f);
+        g=new BattleGate();
+        assert g.step(pair(25,MEGA_CHOICE),0)==WAIT;
+        assert g.step(pair(25,MEGA_CHOICE),300)==LIVE;
+        assert g.confirmed[1]==MEGA_CHOICE && g.confirmed[0]==25;
+        for(int j=2;j<=4;j++)g.step(pair(7,MEGA_CHOICE),j*300);
+        assert g.confirmed[1]==MEGA_CHOICE && g.confirmed[0]==7;
+        assert g.step(null,2000)==HOLD;
+        assert g.step(null,6300)==WAIT;
         for(int[] dim:new int[][]{{256,192},{320,240},{720,1280},{1920,1080}}){
             int w=dim[0],h=dim[1],stride=w*4+16;
             float[] b={0,0,0,0,0,0,0,0,0,0,.5f,.5f,.5f,.5f,1,1};

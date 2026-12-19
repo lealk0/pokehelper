@@ -7,6 +7,14 @@ import java.util.Arrays;
 final class BattleGate {
     static final int WAIT=0, LIVE=1, HOLD=2;
     static final int GRACE=5000;
+    // A stable, non-dex token so a tie can cross the same temporal gate as
+    // other readings without choosing a species or stopping the other side.
+    static final int MEGA_CHOICE=-1;
+    static boolean identicalMegas(int a,int fa,float first,int b,int fb,float second){
+        if(first<.73f || second<.70f || Math.abs(first-second)>=.085f)return false;
+        return (a==380 && fa==10062 && b==381 && fb==10063)
+            || (a==381 && fa==10063 && b==380 && fb==10062);
+    }
     private final int[] background=new int[32*20];
     private boolean initialized;
     private long last=-1, pendingAt=-1;

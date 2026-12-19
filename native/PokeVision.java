@@ -404,6 +404,9 @@ final class PokeVision implements AutoCloseable {
         // Strong spatial agreement across several distinct patches. For two
         // visually indistinguishable species, let the temporal filter wait.
         float margin=patterns.best-patterns.second;
+        if(BattleGate.identicalMegas(patterns.species,patterns.form,patterns.best,
+                patterns.runnerSpecies,patterns.runnerForm,patterns.second))
+            return BattleGate.MEGA_CHOICE;
         if(patterns.best>=.73f){
             if(margin>=.085f){
                 style=patterns.form;

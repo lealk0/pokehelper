@@ -53,6 +53,7 @@ export function matcher(dex: Entry[]) {
 
 export type Reading = {
   form?: Reading;
+  choice?: 380 | 381;
   candidate: number;
   since: number;
   id: number;
@@ -84,6 +85,8 @@ export function advance(
 
 export function advanceBattle(before: Reading, id: number | null, now: number, style: number) {
   const next = advance(before, id, now);
+  if (next.id === MEGA_CHOICE) return { ...next, choice: before.choice };
+  if (next.choice) return { ...next, choice: undefined };
   if (id === null) return before;
   if (!style && !before.form) return next;
   // Base forms also have a nonzero key. A single uncertain crop cannot
@@ -92,4 +95,14 @@ export function advanceBattle(before: Reading, id: number | null, now: number, s
   if ((!next.id && !next.candidate) || (!style && id && next.id === id && before.id !== id))
     return { ...next, form: undefined };
   return { ...next, form };
+}
+
+// Never expose a negative detector token to a Pokédex lookup.
+export const MEGA_CHOICE = -1;
+export function resolveMega(signal: Reading): Reading {
+  if (signal.id !== MEGA_CHOICE) return signal;
+  if (!signal.choice) return empty();
+  return { ...signal, id: signal.choice, form: {
+    ...empty(), id: signal.choice === 380 ? 10062 : 10063, seen: signal.seen,
+  }};
 }
