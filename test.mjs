@@ -425,3 +425,25 @@ test("Arcanine keeps national ID when the confirmed form switches on either side
     }
   }
 });
+
+import { gunzipSync as inflatePatterns } from "node:zlib";
+test("pattern banks cover both views with valid geometry and form IDs", () => {
+  const bytes=inflatePatterns(readFileSync("native/models/patterns.gz"));
+  let p=0;
+  for(let side=0;side<2;side++){
+    const count=bytes.readUInt16BE(p);p+=2;
+    const seen=new Set();
+    for(let j=0;j<count;j++){
+      const id=bytes.readUInt16BE(p), form=bytes.readUInt16BE(p+2);
+      const w=bytes[p+4],h=bytes[p+5],n=bytes[p+6],samples=bytes[p+7];p+=8;
+      assert.ok(id>0 && id<=1025 && (id===form || formOptions(id,0).some(x=>x.key===form)));
+      seen.add(id);
+      assert.ok(n>=3 && n<=14 && samples>0 && w<=120 && h<=120);
+      p+=13*n;
+      for(let a=0;a<samples;a++,p+=3)
+        assert.ok(bytes[p]<w && bytes[p+1]<h && bytes[p+2]<n);
+    }
+    assert.equal(seen.size,1025);
+  }
+  assert.equal(p,bytes.length);
+});

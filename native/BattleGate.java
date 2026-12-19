@@ -45,10 +45,11 @@ final class BattleGate {
         if(sample==null || sample[0]==0 || sample[1]==0){
             streak=0;
         }else{
-            if(sample[0]==confirmed[0] && sample[1]==confirmed[1]){
-                last=now;
-                for(int i=2;i<4;i++)if(sample[i]==0)sample[i]=confirmed[i];
-            }
+            // Keep a known form on the unchanged side through the other
+            // side's switch. Never carry it onto a different species.
+            for(int i=0;i<2;i++)
+                if(sample[i]==confirmed[i] && sample[i+2]==0)sample[i+2]=confirmed[i+2];
+            if(sample[0]==confirmed[0] && sample[1]==confirmed[1])last=now;
             if(Arrays.equals(sample,confirmed)){
                 streak=0;return state=LIVE;
             }

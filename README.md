@@ -1,6 +1,12 @@
-# PokeHelper · 0.18.0
+# PokeHelper · 0.19.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
+
+## Reconocimiento de patrones
+
+La IA automática compara la posición de las marcas en ambos lados del combate. Calcula escala, desplazamiento y un cambio de color común antes de comprobar una muestra de puntos del sprite. Cuando dos especies son casi idénticas, puede quedar en espera. Las poses no cubiertas por el índice siguen usando el clasificador local. El modo Solo combate mantiene la forma confirmada del lado que sigue en pantalla aunque cambie el contrario.
+
+Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos`. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.232 vistas traseras y 1.237 frontales. No guarda capturas del usuario.
 
 ## Arcanine
 

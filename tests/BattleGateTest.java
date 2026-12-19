@@ -22,6 +22,11 @@ public class BattleGateTest {
         for(int i=1;i<=3;i++)assert g.step(pair(4,5),12900+i*300)==HOLD;
         assert g.step(null,18000)==WAIT;
         assert g.confirmed[0]==0 && g.confirmed[1]==0;
+        g=new BattleGate();
+        for(int i=0;i<2;i++)g.step(new int[]{59,146,10230,10171},i*300);
+        for(int i=2;i<5;i++)g.step(pair(59,6),i*300);
+        assert g.confirmed[0]==59 && g.confirmed[2]==10230;
+        assert g.confirmed[1]==6 && g.confirmed[3]==0;
         for(int[] dim:new int[][]{{256,192},{320,240},{720,1280},{1920,1080}}){
             int w=dim[0],h=dim[1],stride=w*4+16;
             float[] b={0,0,0,0,0,0,0,0,0,0,.5f,.5f,.5f,.5f,1,1};

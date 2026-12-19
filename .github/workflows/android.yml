@@ -45,6 +45,7 @@ jobs:
             for batch in {250..258} 275; do
               unzip -p "$apk" "assets/public/art/$batch.zip" | cmp - "public/art/$batch.zip"
             done
+            unzip -p "$apk" assets/patterns.dat | cmp - native/models/patterns.gz
             unzip -p "$apk" assets/arcanine.txt | cmp - native/models/arcanine.txt
             unzip -p "$apk" assets/forms.txt | cmp - native/models/forms.txt
             unzip -p "$apk" assets/PokeVision1025.onnx | cmp - native/models/PokeVision1025.onnx
@@ -77,4 +78,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.18.0 · Reconocimiento de Arcanine de Kanto e Hisui bajo efectos de color. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.19.0 · Comparación espacial de sprites y formas con cambios de color. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest

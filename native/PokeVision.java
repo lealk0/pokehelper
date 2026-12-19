@@ -17,6 +17,7 @@ final class PokeVision implements AutoCloseable {
     private final OrtSession session;
     private final SIFT sift=SIFT.create(0,3,.025,12,1.3);
     private final Table refs,parts;
+    private final SpritePatterns patterns;
     private final Mat vectors=new Mat(),empty=new Mat();
     private static final class Table {
         final int[] start=new int[2*N+1];
@@ -43,6 +44,7 @@ final class PokeVision implements AutoCloseable {
     }
 
     PokeVision(Assets files) throws IOException,OrtException {
+        patterns=new SpritePatterns(files.open("patterns.dat"));
         arcanine.load(files.open("arcanine.txt"));
         readForms(files.open("forms.txt"));
         refs=new Table(files.open("referencias.dat"),256,5110);
@@ -393,6 +395,22 @@ final class PokeVision implements AutoCloseable {
         Arrays.fill(peak,0);
         arcanine.reset();
         style=0;
+        patterns.match(image,side);
+        if(patterns.flat)return 0;
+        // Species without selectable forms must keep the same empty form key
+        // whether the spatial match or the network wins.
+        if(patterns.species>0 && patterns.species!=741 &&
+           variants[refs.start[side*N+patterns.species-1]]==0)patterns.form=0;
+        // Strong spatial agreement across several distinct patches. For two
+        // visually indistinguishable species, let the temporal filter wait.
+        float margin=patterns.best-patterns.second;
+        if(patterns.best>=.73f){
+            if(margin>=.085f){
+                style=patterns.form;
+                return patterns.species;
+            }
+            if(margin<.035f && patterns.runnerSpecies!=patterns.species)return 0;
+        }
         int id=classifyViews(image,side);
         if(id==0)id=alternate(image,side);
         // Rescue a missed view only when shape and multi-color evidence agree.
@@ -405,10 +423,34 @@ final class PokeVision implements AutoCloseable {
                 if(arcanine.identify(pixels)==arcanine.strongShape())id=ArcanineForm.KANTO;
             }finally{small.release();}
         }
+        // Partial matches may refine a confirmed species but cannot replace it.
+        if(patterns.best>=.55f && margin>=.065f && id==patterns.species){
+            style=patterns.form;
+            return id;
+        }
+        if(patterns.best>=.65f && margin>=.085f && id==0){
+            int slot=side*N+patterns.species-1;
+            for(int k=refs.start[slot];k<refs.start[slot+1];k++){
+                if(peak[k]>.46f){style=patterns.form;return patterns.species;}
+            }
+        }
         if(id==741){
             Mat box=focus(image);
             try{style=plumage(box==null?image:box,false);}
             finally{if(box!=null)box.release();}
+            // The first two references are the base and shiny, followed by
+            // Pa'u, Pom-Pom and Sensu. A tint can wash out the plumage vote.
+            int start=refs.start[side*N+id-1];
+            if(refs.start[side*N+id]-start==5){
+                float[] sim={Math.max(peak[start],peak[start+1]),peak[start+2],peak[start+3],peak[start+4]};
+                int[] keys={10,14,13,8};
+                float top=0,next=0;int winner=0;
+                for(int j=0;j<4;j++){
+                    if(sim[j]>top){next=top;top=sim[j];winner=keys[j];}
+                    else next=Math.max(next,sim[j]);
+                }
+                if(top>=.57f && top-next>=.09f)style=winner;
+            }
         }
         if(id>0 && id!=741)style=chooseForm(id,side,image);
         return id;
