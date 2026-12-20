@@ -1,8 +1,10 @@
-# PokeHelper · 0.22.0
+# PokeHelper · 0.23.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
 ## Pokémon paradoja y Terapagos
+
+Para la pose frontal de Bramaluna con las alas levantadas, el lector localiza las bandas doradas del pecho y verifica las posiciones relativas de los cuernos, hombros, plumas y alas en varias escalas. No necesita ver las puntas de las alas ni leer el nombre.
 
 Las referencias incluyen variantes de paleta, espaldas alternativas y poses animadas disponibles. Si falla la identificación habitual, se compara el contraste local de dos zonas de 20 × 16 píxeles a distintas escalas. El caparazón de Terapagos Astral se comprueba solo en la vista trasera y el centro de Roaring Moon solo en la frontal. Cada comprobación funciona por separado, independientemente del otro Pokémon.
 

@@ -414,6 +414,7 @@ final class PokeVision implements AutoCloseable {
             }
             if(margin<.035f && patterns.runnerSpecies!=patterns.species)return 0;
         }
+        if(side==1 && patterns.uprightMoon())return 1005;
         int id=classifyViews(image,side);
         if(id==0)id=alternate(image,side);
         // Rescue a missed view only when shape and multi-color evidence agree.

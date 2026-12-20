@@ -90,8 +90,11 @@ final class SpritePatterns {
             return best;
         }finally{small.release();reference.release();response.release();}
     }
+    private final RoaringMoon moon=new RoaringMoon(LIMIT*LIMIT);
+    boolean uprightMoon(){return moon.matches(rgb,width,height);}
     void match(Mat src,int side){
         flat=false;species=form=runnerSpecies=runnerForm=0;best=second=0;
+        width=height=0;
         int w=src.cols(),h=src.rows();
         if(Math.min(w,h)<24)return;
         float ratio=Math.min(1f,LIMIT/(float)Math.max(w,h));

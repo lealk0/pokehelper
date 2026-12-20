@@ -35,8 +35,8 @@ const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 22")
-    .replace(/versionName "[^"]+"/, 'versionName "0.22.0"'),
+    .replace(/versionCode \d+/, "versionCode 23")
+    .replace(/versionName "[^"]+"/, 'versionName "0.23.0"'),
 );
 
 const pkg = base + "java/io/github/lealk0/pokehelper/demo/";
@@ -49,6 +49,7 @@ for (const name of [
   "ArcanineForm",
   "SpriteLocator",
   "SpritePatterns",
+  "RoaringMoon",
   "PokeVision",
   "TeamReader",
 ])
