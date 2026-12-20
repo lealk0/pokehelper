@@ -17,6 +17,6 @@ Compare two Pokémon side by side while you play. PokeHelper shows base stats, a
 
 Live recognition is experimental. If a sprite is obscured or a form looks similar, use **Switch** to correct either side.
 
-[Setup guide](docs/guide.md) · [Development and credits](docs/development.md) · [Releases and checksums](https://github.com/lealk0/pokehelper/releases)
+[Tutorial](docs/guide.md) · [Development and credits](docs/development.md) · [Releases and checksums](https://github.com/lealk0/pokehelper/releases)
 
 <sub>Independent fan project. Unaffiliated with Nintendo, Game Freak, or The Pokémon Company.</sub>

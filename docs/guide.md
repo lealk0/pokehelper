@@ -10,7 +10,11 @@
 | Other Android devices | [PokeHelper-demo.apk](https://github.com/lealk0/pokehelper/releases/latest/download/PokeHelper-demo.apk) | Same Android requirements |
 | Browser | [Web app](https://pokehelper-ten.vercel.app) | Manual selection |
 
-Android builds use temporary signing keys. If an update reports a signature conflict, save your team information, settings, and original sprite files before uninstalling. Uninstalling clears local data. Each [release](https://github.com/lealk0/pokehelper/releases) includes SHA-256 checksums.
+The original demo builds through 0.32.0 used temporary keys. Moving to the first stable signature requires one reinstall. Save your settings and custom files first. Uninstalling clears local data. For later updates, install the newer signed APK over the existing app. Check [release files](https://github.com/lealk0/pokehelper/releases) for APK checksums and the signing certificate fingerprint.
+
+## In-app tutorial
+
+Tap **!** beside Settings. Use Next and Previous to move between steps, or Back to return to the battle. The Android guide includes screen sharing, framing, and correcting a match. The web guide covers manual use.
 
 ## Language
 

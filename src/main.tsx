@@ -1,3 +1,4 @@
+import { Tutorial } from "./Tutorial";
 import { translate } from "./data";
 import { android, Scanner, useScanner } from "./Scanner";
 import React, { useState, useEffect, useRef } from "react";
@@ -26,7 +27,7 @@ function boot() {
   }
 }
 type Screen =
-  "scan" | "battle" | "dex" | "game" | "settings" | "switch" | "detail";
+  "scan" | "battle" | "dex" | "game" | "settings" | "switch" | "detail" | "tutorial";
 function App() {
   const art = useArt();
   const scan = useScanner();
@@ -81,6 +82,7 @@ function App() {
     t("Velocidad", "Speed"),
   ];
   const titles = {
+    tutorial: "Tutorial",
     scan: t("Detector", "Scanner"),
     battle: t("Combate", "Battle"),
     dex: "Pokédex",
@@ -207,6 +209,10 @@ function App() {
         ) : (
           <span className="demo">DEMO</span>
         )}
+        <button
+          className="help" aria-label={titles.tutorial} title={titles.tutorial}
+          onClick={() => show("tutorial")}
+        >!</button>
         <button
           className="gear"
           aria-label={titles.settings}
@@ -339,6 +345,7 @@ function App() {
           <h3>{titles[screen]}</h3>
           <button onClick={back}>‹ {t("Volver", "Back")}</button>
         </div>
+        {screen === "tutorial" && <Tutorial lang={lang} android={android} close={home} />}
         {screen === "scan" && android && (
           <Scanner scan={scan} lang={lang} home={home} />
         )}

@@ -5,3 +5,11 @@ dist/
 *.log
 android/
 src/gallery.json
+*.pk8
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.apk
+*.idsig

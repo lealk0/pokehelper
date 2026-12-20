@@ -37,3 +37,11 @@ The [Mega Evolution](../pruebas-megas.csv) and [legendary form](../pruebas-legen
 - [PMD SpriteCollab](https://sprites.pmdcollab.org/) community artwork is distributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [species credits](../src/CREDITOS.txt) and [form credits](../src/formCredits.txt) for individual contributors.
 - Additional sprites and recognition references come from [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/) and the [Generation 9 Pack](https://eeveeexpo.com/resources/1101/).
 - Jersey 25 is distributed through Fontsource under the [SIL Open Font License](../public/Jersey-25-LICENSE.txt).
+
+## Release signing
+
+The Android workflow builds unsigned release APKs first. Only the publication job on main receives the signing secret. Without the secret, the job skips publication. Local debug builds are separate and must never be published as upgrades.
+
+The repository administrator sets the Actions repository secret `ANDROID_SIGNING_KEY` once. Its value is a base64-encoded, unencrypted PKCS#8 DER RSA private key of at least 3072 bits. Keep an encrypted backup outside GitHub. Never put the key in a commit, issue, workflow input, or chat.
+
+After adding the secret, run **Actions → Android release → Run workflow** on main. The first signed release follows demo-35-1. Later runs verify the signing certificate against the previous release's `SIGNING-SHA256.txt` before publication. Keep the certificate parameters, package ID, and key unchanged. Increase both the Android version code and package version for every release.
