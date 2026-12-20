@@ -18,25 +18,27 @@ writeFileSync(
     "@drawable/pokehelper",
   ),
 );
-writeFileSync(
-  base + "res/drawable/pokehelper.xml",
-  `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="32" android:viewportHeight="32">
-<path android:fillColor="#080F20" android:pathData="M0,0H32V32H0Z"/>
-<path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M5,9H13V11H15V17H13V19H8V23H5Z M8,12H12V16H8Z"/>
-<path android:fillColor="#53E5FF" android:pathData="M17,9H20V14H24V9H27V23H24V17H20V23H17Z"/>
-</vector>`,
-);
-const styles = base + "res/values/styles.xml";
-writeFileSync(
-  styles,
-  readFileSync(styles, "utf8").replace("@drawable/splash", "#080F20"),
-);
+const res = base + "res/";
+mkdirSync(res + "drawable-nodpi", {recursive:true});
+mkdirSync(res + "drawable-anydpi-v26", {recursive:true});
+copyFileSync("public/icon.png",res + "drawable-nodpi/cover_icon.png");
+copyFileSync("native/cover_foreground.png",res + "drawable-nodpi/cover_foreground.png");
+writeFileSync(res + "drawable/pokehelper.xml",
+  '<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/cover_icon" android:gravity="fill" />');
+writeFileSync(res + "drawable-anydpi-v26/pokehelper.xml",
+  '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/cover_bg"/><foreground android:drawable="@drawable/cover_foreground"/></adaptive-icon>');
+writeFileSync(res + "values/cover.xml", '<resources><color name="cover_bg">#53E5FF</color></resources>');
+const styles = res + "values/styles.xml";
+writeFileSync(styles,readFileSync(styles,"utf8").replace(
+  /(<style name="AppTheme.NoActionBarLaunch"[^>]*>)[\s\S]*?<\/style>/,
+  '$1\n        <item name="windowSplashScreenBackground">#080F20</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/pokehelper</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n    </style>',
+));
 const gradle = base + "../../build.gradle";
 writeFileSync(
   gradle,
   readFileSync(gradle, "utf8")
-    .replace(/versionCode \d+/, "versionCode 31")
-    .replace(/versionName "[^"]+"/, 'versionName "0.31.0"'),
+    .replace(/versionCode \d+/, "versionCode 32")
+    .replace(/versionName "[^"]+"/, 'versionName "0.32.0"'),
 );
 
 const pkg = base + "java/io/github/lealk0/pokehelper/demo/";

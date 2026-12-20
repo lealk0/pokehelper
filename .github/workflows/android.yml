@@ -81,4 +81,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.31.0 · Spanish, English and Brazilian Portuguese. Choose a language in Settings. ARM64 and universal Android test builds use temporary signing keys. Uninstalling clears local data." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.32.0 · New launch screen and app icon. ARM64 and universal Android test builds use temporary signing keys. Uninstalling clears local data." --latest

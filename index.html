@@ -7,10 +7,34 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#080f20" />
-    <title>PokeHelper · Demo</title>
+    <title>PokeHelper</title>
+    <link rel="icon" href="/icon.png" />
+    <style>
+      #cover {
+        position: fixed; inset: 0; z-index: 1000;
+        display: grid; place-content: center; justify-items: center;
+        background: #080f20; color: white; gap: 4vmin;
+        font: 10vmin/1 "Jersey 25", sans-serif;
+      }
+      #cover .badge { display: grid; place-items: center; width: 36vmin; height: 36vmin; border-radius: 50%; background: #53e5ff; }
+      #cover img { width: auto; height: 28vmin; }
+      #cover span { color: #53e5ff; }
+      #root:not(:empty) + #cover { animation: reveal 850ms forwards; }
+      @keyframes reveal {
+        0%,65% { opacity: 1; }
+        100% { opacity: 0; visibility: hidden; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:not(:empty) + #cover { animation: none; display: none; }
+      }
+    </style>
   </head>
   <body style="margin: 0; background: #080f20">
     <div id="root"></div>
+    <div id="cover" aria-hidden="true">
+      <div class="badge"><img src="/cover.webp" fetchpriority="high" alt="" /></div>
+      <div>Poke<span>Helper</span></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
