@@ -400,13 +400,20 @@ final class PokeVision implements AutoCloseable {
         // Species without selectable forms must keep the same empty form key
         // whether the spatial match or the network wins.
         if(patterns.species>0 && patterns.species!=741 &&
-           variants[refs.start[side*N+patterns.species-1]]==0)patterns.form=0;
+           !patterns.hasForm(side,patterns.species) && variants[refs.start[side*N+patterns.species-1]]==0)patterns.form=0;
         // Strong spatial agreement across several distinct patches. For two
         // visually indistinguishable species, let the temporal filter wait.
         float margin=patterns.best-patterns.second;
         if(BattleGate.identicalMegas(patterns.species,patterns.form,patterns.best,
                 patterns.runnerSpecies,patterns.runnerForm,patterns.second))
             return BattleGate.MEGA_CHOICE;
+        // Both Mega Meowstic sprites are identical in some packs.
+        if(patterns.best>=.73f && margin<.035f && patterns.species==678 &&
+           patterns.runnerSpecies==678 && ((patterns.form==10314 && patterns.runnerForm==10326) ||
+           (patterns.form==10326 && patterns.runnerForm==10314))){
+            style=11020;
+            return 678;
+        }
         if(patterns.best>=.73f){
             if(margin>=.085f){
                 style=patterns.form;
@@ -440,6 +447,11 @@ final class PokeVision implements AutoCloseable {
         }
         // A compressed frame may lose the exact palette. Require a strong
         // spatial correlation and never override another confirmed species.
+        if((id==0 || id==(side==0?6:646)) && patterns.fusionOrMegaColors(side)
+                && patterns.detailScore(image,2+side)>=.70){
+            style=side==0?10034:10023;
+            return side==0?6:646;
+        }
         if(id==0 && patterns.detailScore(image,side)>=.68){
             if(side==0){style=10277;return 1024;} // Stellar shell
             return 1005; // Roaring Moon, front

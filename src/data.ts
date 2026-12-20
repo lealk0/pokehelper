@@ -177,8 +177,11 @@ export function formOptions(id: number, lang: number) {
 }
 export function forGame(s: Species, game: number, lang = 0, style = 0) {
   // Validate both keys: a pending species change can retain the previous form.
+  // Identical Mega Meowstic art. Stats and types match, sex is unknown.
+  const sharedMega = s.id === 678 && style === 11020;
+  if (sharedMega) style = 10314;
   const variant = forms[style]?.[0] === s.id ? forms[style] : undefined;
-  const formLabel = variant ? (lang ? variant[2] : variant[1])
+  const formLabel = sharedMega ? "Mega" : variant ? (lang ? variant[2] : variant[1])
     : s.id === 741 ? dancerNames[style]?.[lang] ?? "" : "";
   const fallback = (variant ? 9 : s.gen) > generation(game);
   const g = fallback ? 9 : generation(game);

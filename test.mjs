@@ -432,21 +432,25 @@ test("pattern banks cover both views with valid geometry and form IDs", () => {
   let p=0;
   for(let side=0;side<2;side++){
     const count=bytes.readUInt16BE(p);p+=2;
-    const seen=new Set();
+    const seen=new Set(), keys=new Set();
     for(let j=0;j<count;j++){
       const id=bytes.readUInt16BE(p), form=bytes.readUInt16BE(p+2);
       const w=bytes[p+4],h=bytes[p+5],n=bytes[p+6],samples=bytes[p+7];p+=8;
       assert.ok(id>0 && id<=1025 && (id===form || formOptions(id,0).some(x=>x.key===form)));
-      seen.add(id);
+      seen.add(id); keys.add(form);
       assert.ok(n>=3 && n<=14 && samples>0 && w<=120 && h<=120);
       p+=13*n;
       for(let a=0;a<samples;a++,p+=3)
         assert.ok(bytes[p]<w && bytes[p+1]<h && bytes[p+2]<n);
     }
     assert.equal(seen.size,1025);
+    const megaKeys=Object.keys(variants).filter(k=>variants[k][1].startsWith("Mega"));
+    assert.equal(megaKeys.length,92);
+    for(const key of [...megaKeys,10022,10023])
+      assert.ok(keys.has(Number(key)), "missing form "+key+" side "+side);
   }
-  // RGB detail patches in player/opponent order.
-  for (let side=0;side<2;side++){
+  // Two pairs of RGB detail patches in player/opponent order.
+  for (let patchIndex=0;patchIndex<4;patchIndex++){
     const patch=bytes.subarray(p,p+20*16*3);
     assert.ok(new Set(patch).size>32);
     p+=patch.length;
@@ -512,4 +516,14 @@ test("full-body art covers every portrait-only species with offline PNG fallback
       assert.deepEqual([gif.readUInt16LE(6),gif.readUInt16LE(8)],m.gif);
     }
   }
+});
+
+test("mega and fusion profiles keep distinct stats and labels", () => {
+  assert.deepEqual(forGame(dex[5],8,0,10034).stats,[78,130,111,130,85,100]);
+  assert.equal(forGame(dex[645],8,0,10023).stats[3],170);
+  assert.equal(forGame(dex[645],8,0,10022).stats[1],170);
+  const shared=forGame(dex[677],8,0,11020);
+  assert.equal(shared.formLabel,"Mega");
+  assert.deepEqual(shared.stats,forGame(dex[677],8,0,10326).stats);
+  assert.equal(forGame(dex[5],8,0,11020).formLabel,"");
 });

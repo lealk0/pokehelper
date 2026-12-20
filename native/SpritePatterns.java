@@ -32,6 +32,7 @@ final class SpritePatterns {
     }
     private static final class Bank {
         final Pattern[] refs;
+        final boolean[] hasForm=new boolean[1026];
         final int[] head=new int[34*34*34],next,entry;
         Bank(DataInputStream in)throws IOException{
             refs=new Pattern[in.readUnsignedShort()];
@@ -39,6 +40,7 @@ final class SpritePatterns {
             int pos=0;
             for(int i=0;i<refs.length;i++){
                 Pattern p=refs[i]=new Pattern(in);
+                if(p.form>=10000)hasForm[p.id]=true;
                 int n=Math.min(6,p.area.length);
                 for(int j=0;j<n;j++)for(int k=0;k<n;k++){
                     int r=p.r[j]-p.r[k],g=p.g[j]-p.g[k],b=p.b[j]-p.b[k];
@@ -64,7 +66,7 @@ final class SpritePatterns {
     int species,form,runnerSpecies,runnerForm;
     boolean flat;
     float best,second;
-    private final byte[][] detail=new byte[2][20*16*3];
+    private final byte[][] detail=new byte[4][20*16*3];
     SpritePatterns(InputStream raw)throws IOException{
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new GZIPInputStream(raw)))){
             banks=new Bank[]{new Bank(in),new Bank(in)};
@@ -73,14 +75,14 @@ final class SpritePatterns {
     }
     // Only after a miss. Local contrast survives interpolation and status tints
     // even when individual colors no longer occupy a single histogram bin.
-    double detailScore(Mat image,int side){
+    double detailScore(Mat image,int index){
         Mat small=new Mat(),reference=new Mat(16,20,CvType.CV_8UC3),response=new Mat();
         double best=0;
         try{
-            reference.put(0,0,detail[side]);
+            reference.put(0,0,detail[index]);
             double aspect=image.cols()/(double)image.rows();
             if(aspect<.45 || aspect>2.5)return 0;
-            for(int h=20;h<=82;h=Math.round(h*1.12f)){
+            for(int h=index<2?20:17;h<=(index<2?82:55);h=Math.round(h*1.12f)){
                 int w=(int)Math.round(h*aspect);
                 if(w<20)continue;
                 Imgproc.resize(image,small,new Size(w,h),0,0,Imgproc.INTER_AREA);
@@ -90,8 +92,25 @@ final class SpritePatterns {
             return best;
         }finally{small.release();reference.release();response.release();}
     }
+    // Avoid the extra matching pass unless the crop contains the two
+    // characteristic color groups for that view.
+    boolean fusionOrMegaColors(int side){
+        int first=0,second=0,n=width*height;
+        for(int i=0;i<n*3;i+=12){
+            int r=rgb[i]&255,g=rgb[i+1]&255,b=rgb[i+2]&255;
+            if(side==0){
+                if(r<94 && g<94 && b<94)first++;
+                if(b>155 && b-r>75 && g-r>42)second++;
+            }else{
+                if(r>165 && r-g>75 && r-b>70)first++;
+                if(r>210 && g>210 && b>210)second++;
+            }
+        }
+        return first>n/(side==0?40:600) && second>n/(side==0?1200:400);
+    }
     private final RoaringMoon moon=new RoaringMoon(LIMIT*LIMIT);
     boolean uprightMoon(){return moon.matches(rgb,width,height);}
+    boolean hasForm(int side,int id){return banks[side].hasForm[id];}
     void match(Mat src,int side){
         flat=false;species=form=runnerSpecies=runnerForm=0;best=second=0;
         width=height=0;
@@ -171,7 +190,7 @@ final class SpritePatterns {
         }
         // A scaled edge often lands between adjacent pixels. Allow one
         // neighboring sample only after the transform is independently strong.
-        return score>=.61f && bs>=1.5f ? verify(p,bx,by,bs,true,true):score;
+        return score>=.61f && (bs>=1.5f || (p.form>=10000 && p.form!=10062 && p.form!=10063 && score>=.68f)) ? verify(p,bx,by,bs,true,true):score;
     }
     private int histogram(){
         Arrays.fill(count,0);
@@ -227,6 +246,13 @@ final class SpritePatterns {
             float sa=(float)Math.sqrt(aa),sb=(float)Math.sqrt(ab);
             score=Math.max(score,verify(p,ax+(scale-sa)*p.x[a],ay+(scale-sa)*p.y[a],sa));
             score=Math.max(score,verify(p,bx+(scale-sb)*p.x[b],by+(scale-sb)*p.y[b],sb));
+        }
+        // Recheck subpixel alignment of small forms before rejecting a
+        // borderline match. Keep the normal margin and acceptance thresholds.
+        if(p.form>=10000 && p.form!=10062 && p.form!=10063 && span<120 && score>=.67f && score<.73f && best<.73f){
+            score=Math.max(score,refine(p,(ax+bx)/2,(ay+by)/2,scale));
+            score=Math.max(score,refine(p,ax,ay,scale));
+            score=Math.max(score,refine(p,bx,by,scale));
         }
         record(p,score);
     }

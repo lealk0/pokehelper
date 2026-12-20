@@ -1,4 +1,4 @@
-# PokeHelper · 0.28.0
+# PokeHelper · 0.29.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -10,6 +10,10 @@ Para la pose frontal de Bramaluna con las alas levantadas, el lector localiza la
 
 Las referencias incluyen variantes de paleta, espaldas alternativas y poses animadas disponibles. Si falla la identificación habitual, se compara el contraste local de dos zonas de 20 × 16 píxeles a distintas escalas. El caparazón de Terapagos Astral se comprueba solo en la vista trasera y el centro de Roaring Moon solo en la frontal. Cada comprobación funciona por separado, independientemente del otro Pokémon.
 
+## Megaevoluciones y fusiones
+
+El índice incluye referencias de frente y de espaldas para las 92 formas mega del catálogo. La IA contrasta también las marcas del ala y la cabeza de Mega Charizard X de espaldas y la pose activa de Kyurem Blanco de frente. Se incluyen ambas fusiones de Kyurem en los dos lados. Si coinciden las imágenes de los dos sexos de Mega Meowstic, se muestra «Mega» con sus estadísticas compartidas.
+
 ## Mega Latias y Mega Latios
 
 En IA automática aparece una pregunta en la propia ficha solo si se confirman dos coincidencias fuertes y casi iguales entre Mega Latias y Mega Latios. Las formas normales y las lecturas de baja confianza no generan preguntas. Toca una opción y, para corregirla, abre la ficha y pulsa Cambiar elección. La respuesta es independiente para cada lado. Caduca al salir del combate o al cambiar el Pokémon detectado en ese lado. Si se sustituyen entre sí sin una transición detectable, usa Cambiar elección.
@@ -18,7 +22,7 @@ En IA automática aparece una pregunta en la propia ficha solo si se confirman d
 
 La IA automática compara la posición de las marcas en ambos lados del combate. Calcula escala, desplazamiento y un cambio de color común antes de comprobar una muestra de puntos del sprite. Cuando dos especies son casi idénticas, puede quedar en espera. Las poses no cubiertas por el índice siguen usando el clasificador local. El modo Solo combate mantiene la forma confirmada del lado que sigue en pantalla aunque cambie el contrario.
 
-Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos /ruta/a/variantes /ruta/a/paradojas`. En paradojas usa los PNG del Generation 9 Pack con el nombre de la especie en mayúsculas sin espacios seguido de -Back o -Front. Añade -v para la espalda alternativa y después -s para shiny. Ejemplos: ROARINGMOON-Back-v-s.png y TERAPAGOS_2-Back.png. Conserva los GIF disponibles en las carpetas animado de Showdown. Incluye el GIF de Showdown en `0706/espalda/animado/goodra-hisui.gif`. En variantes coloca GOODRA_1.png del Generation 9 Pack de Back shiny como Back-s-h.png y las dos versiones opcionales Vanilla Style de Back y Back shiny como Back-v-h.png y Back-v-s-h.png. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.359 vistas traseras y 1.357 frontales. No guarda capturas del usuario.
+Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos /ruta/a/variantes /ruta/a/paradojas /ruta/a/megas`. Para STARMIE, GLIMMORA, SCOVILLAIN y las formas enumeradas en scripts/mega-forms.json utiliza los PNG del Generation 9 Pack de Front, Back, Front shiny y Back shiny con prefijos Front-, Back-, FrontS- y BackS- respectivamente. El archivo scripts/charizard-x-colors.json contiene promedios de color de una cuadrícula de 20 × 16 celdas de la pose trasera. En paradojas usa los PNG del Generation 9 Pack con el nombre de la especie en mayúsculas sin espacios seguido de -Back o -Front. Añade -v para la espalda alternativa y después -s para shiny. Ejemplos: ROARINGMOON-Back-v-s.png y TERAPAGOS_2-Back.png. Conserva los GIF disponibles en las carpetas animado de Showdown. Incluye el GIF de Showdown en `0706/espalda/animado/goodra-hisui.gif`. En variantes coloca GOODRA_1.png del Generation 9 Pack de Back shiny como Back-s-h.png y las dos versiones opcionales Vanilla Style de Back y Back shiny como Back-v-h.png y Back-v-s-h.png. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.535 vistas traseras y 1.512 frontales. No guarda capturas del usuario.
 
 ## Arcanine
 
@@ -42,7 +46,7 @@ En **Leer → IA automática**, cada lado confirma la especie y la forma en lect
 
 Pulsa la ficha y elige **Forma** para corregirla. La corrección afecta solo a ese lado hasta que cambie la especie o vuelvas a **Automática**. También puedes consultar variantes en la Pokédex. Si aparece **Forma ?**, los datos son los de la especie base mientras se confirma la variante.
 
-El catálogo de PokeAPI incluye 221 variantes adicionales, aparte de los estilos de Oricorio. Hay referencias visuales para 209, entre ellas 58 regionales y 80 megaevoluciones. Cinco de esas megaevoluciones solo tienen referencia frontal (Mega-Absol Z, Mega-Garchomp Z, Mega-Lucario Z, Mega-Golisopod y Mega-Baxcalibur). Las demás formas sin referencia se pueden elegir a mano si hay datos completos. Una referencia no garantiza el reconocimiento en cada juego o pose.
+El catálogo de PokeAPI incluye 221 variantes adicionales, aparte de los estilos de Oricorio. El banco de vectores original cubre 209, entre ellas 80 megas. El índice espacial completa las 92 megas. Una referencia no garantiza el reconocimiento en cada juego o pose. [Resultados por forma](pruebas-megas.csv) con dibujos del mismo paquete de referencia en escenarios simulados, vistos desde ambos lados. También se comprobaron 504 casos de formas base y las dos capturas de combate a cinco resoluciones con el recorte estándar.
 
 El índice native/models/forms.txt corresponde al orden exacto de referencias.gz. Cada fila guarda índice de vector, identificador de forma o especie base y tonos RGB en decimal. Al cambiar el banco de vectores hay que regenerar el índice. src/variants.json usa como clave el ID de PokeAPI y contiene especie nacional, etiquetas ES/EN, región, estadísticas, tipos, habilidades, altura y peso. Las formas nuevas usan el perfil nacional para evitar aplicar datos históricos de la especie base.
 

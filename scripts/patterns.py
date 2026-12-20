@@ -85,6 +85,21 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
                         for i in range(0,gif.n_frames,max(1,(gif.n_frames+5)//6)):
                             gif.seek(i)
                             items.append(descriptor(gif,species,form))
+        # Generation 9 Pack, numbered forms and both palettes. Keep a shared
+        # form neutral when this pack uses the same pixels for both sexes.
+        mega=json.loads((root/'scripts/mega-forms.json').read_text())
+        mega.update({'STARMIE':121,'SCOVILLAIN':952,'GLIMMORA':970})
+        for name,form in mega.items():
+            species=form if form<=1025 else catalog[str(form)][0]
+            for suffix in ['', 'S']:
+                f=Path(sys.argv[4])/f'{side}{suffix}-{name}.png'
+                with Image.open(f) as raw:
+                    im=raw.convert('RGBA')
+                    im=im.crop(im.getbbox())
+                    factor=3 if side=='Back' else 2
+                    if all(k%factor==0 for k in im.size):
+                        im=im.resize(tuple(k//factor for k in im.size),Image.Resampling.NEAREST)
+                    items.append(descriptor(im,species,form))
         items=list(dict.fromkeys(bytes(item) for item in items if item))
         assert len(items)>1200
         out.write(struct.pack('>H',len(items)))
@@ -99,3 +114,12 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
             bg.paste(im,mask=im.getchannel('A'))
             patch=bg.crop(tuple(round(x*n) for x,n in zip(box,im.size*2)))
             out.write(patch.resize((20,16),Image.Resampling.BOX).tobytes())
+
+    # Coarse color averages of the raised-wing Charizard X back pose.
+    colors=json.loads((root/'scripts/charizard-x-colors.json').read_text())
+    out.write(np.asarray(colors,dtype=np.uint8).reshape(16,20,3).tobytes())
+    # White Kyurem in overdrive. Include the red cables and white markings.
+    with Image.open(Path(sys.argv[4])/'Front-KYUREM_3.png') as f:
+        a=np.asarray(f.convert('RGBA'),dtype=float)[38:166,21:181]
+        rgb=a[:,:,:3]*a[:,:,3:]/255+128*(1-a[:,:,3:]/255)
+        out.write(rgb.reshape(16,8,20,8,3).mean((1,3)).round().astype('uint8').tobytes())
