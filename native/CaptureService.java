@@ -86,8 +86,6 @@ public final class CaptureService extends Service {
     private TextRecognizer recognizer;
     private Bitmap frame;
     private PokeVision vision;
-    private int[] argb=new int[0];
-    private byte[] rgbCrop=new byte[0];
     private BattleGate gate;
     private final int[] pair=new int[4];
     private ScanClock[] clocks;
@@ -160,16 +158,35 @@ public final class CaptureService extends Service {
                 if((mask&32)!=0){
                     next=now+260;
                     if(gate.moving(plane.getBuffer(),plane.getRowStride(),width,height,config)){
-                        reportScene(config,null,now);
+                        reportScene(config,null,now,3);
                         return;
                     }
-                    mine=rival=true;
+                    int fresh=gate.readMask(plane.getBuffer(),plane.getRowStride(),width,height,config,now);
+                    if(fresh==0){next=now+gate.delay();return;}
+                    mine=(fresh&1)!=0;
+                    rival=(fresh&2)!=0;
                 }else{
                 if((mask&16)!=0)next=now+260;
                 rival=clocks[1].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&2)!=0?4:12,now);
                 mine=clocks[0].shouldRead(plane.getBuffer(),plane.getRowStride(),width,height,config,(mask&1)!=0?0:8,now);
                 if(!rival&&!mine)return;
                 }
+            }
+            if((mask&16)!=0){
+                try{
+                    if(vision==null){
+                        System.loadLibrary("opencv_java4");
+                        org.opencv.core.Core.setNumThreads(2);
+                        vision=new PokeVision(name->getAssets().open(name));
+                    }
+                    if(rival)identify(config,1,plane);
+                    if(mine)identify(config,0,plane);
+                    if((mask&32)!=0)reportScene(config,pair,now,(mine?1:0)|(rival?2:0));
+                }catch(Exception|LinkageError failure){
+                    Log.e("PokeVision","Local inference failed",failure);
+                    main.post(()->finish("ai"));
+                }
+                return;
             }
             int stride=plane.getRowStride()/4;
             if(frame==null||frame.getWidth()!=stride)frame=Bitmap.createBitmap(stride,height,Bitmap.Config.ARGB_8888);
@@ -183,28 +200,12 @@ public final class CaptureService extends Service {
                 sendPreview("data:image/jpeg;base64,"+Base64.encodeToString(buf.toByteArray(),Base64.NO_WRAP));return;
             }
             if(config==null)return;
-            if((mask&16)!=0){
-                try{
-                    if(vision==null){
-                        System.loadLibrary("opencv_java4");
-                        org.opencv.core.Core.setNumThreads(2);
-                        vision=new PokeVision(name->getAssets().open(name));
-                    }
-                    if(rival)identify(config,1);
-                    if(mine)identify(config,0);
-                    if((mask&32)!=0)reportScene(config,pair,now);
-                }catch(Exception|LinkageError failure){
-                    Log.e("PokeVision","Local inference failed",failure);
-                    main.post(()->finish("ai"));
-                }
-                return;
-            }
             if(rival)submit(config,mask,1);
             if(mine)submit(config,mask,0);
         }catch(RuntimeException ex){main.post(()->finish("frame"));}
     }
-    private void reportScene(float[] config,int[] sample,long now){
-        int result=gate.step(sample,now);
+    private void reportScene(float[] config,int[] sample,long now,int fresh){
+        int result=gate.step(sample,now,fresh);
         next=now+gate.delay();
         synchronized(CaptureService.class){
             if(!active||config!=boxes)return;
@@ -213,23 +214,15 @@ public final class CaptureService extends Service {
                 publish(config,i,Integer.toString(gate.confirmed[i]),Integer.toString(gate.confirmed[i+2]),clocks[i]);
         }
     }
-    private void identify(float[] config,int side) throws Exception {
+    private void identify(float[] config,int side,Image.Plane plane) throws Exception {
         if(closed||!active||config!=boxes)return;
         int i=8+4*side;
         int x=Math.round(width*config[i]),y=Math.round(height*config[i+1]);
         int w=Math.round(width*config[i+2])-x,h=Math.round(height*config[i+3])-y;
-        int count=w*h;
-        if(argb.length<count){argb=new int[count];rgbCrop=new byte[3*count];}
-        frame.getPixels(argb,0,w,x,y,w,h);
-        for(int j=0,k=0;j<count;j++){
-            int c=argb[j];
-            rgbCrop[k++]=(byte)(c>>16);
-            rgbCrop[k++]=(byte)(c>>8);
-            rgbCrop[k++]=(byte)c;
-        }
-        org.opencv.core.Mat mat=new org.opencv.core.Mat(h,w,org.opencv.core.CvType.CV_8UC3);
+        // Borrow the RGBA plane only while the Image is open. Convert the
+        // selected rectangle directly, respecting Android row padding.
+        org.opencv.core.Mat mat=SpriteCrop.rgb(plane.getBuffer(),plane.getRowStride(),x,y,w,h);
         try{
-            mat.put(0,0,rgbCrop,0,3*count);
             int id=vision.classify(mat,side);
             if(((int)config[16]&32)!=0){
                 pair[side]=id;pair[side+2]=vision.style();

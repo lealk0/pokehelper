@@ -1,4 +1,4 @@
-# PokeHelper · 0.27.0
+# PokeHelper · 0.28.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -23,6 +23,12 @@ Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprite
 ## Arcanine
 
 La IA contrasta la melena, las marcas y el contorno de Arcanine bajo un mismo cambio de brillo y color. El índice arcanine.txt contiene 14 referencias del modelo PokeVision1025 para Kanto e Hisui, incluidas variantes shiny y espaldas alternativas del Generation 9 Pack y Pokémon Showdown. Cada fila contiene vista (0 espalda, 1 frente), forma y 256 valores cuantizados. Si la forma queda sin confirmar, puedes elegirla en la ficha. Las poses recortadas y los efectos intensos todavía pueden impedir la identificación.
+
+## Ahorro de batería
+
+En **IA automática → Solo combate**, el lector compara una muestra de 32 × 24 puntos por lado con la última imagen analizada. Mientras el combate permanece estable, comprueba los cambios cada 260 ms y vuelve a identificar cada sprite aproximadamente cada segundo. Si ambas zonas están vacías y sin cambios, las revisa aproximadamente cada 1,65 segundos. Una variación importante o una identificación pendiente reactiva el análisis rápido. Las variaciones muy pequeñas pueden esperar hasta la siguiente revisión. Estos tiempos dependen de los fotogramas recibidos y del dispositivo.
+
+La IA procesa directamente los recuadros de la captura y la interfaz consulta el estado cada 200 ms. No se guardan capturas. Las pruebas de frecuencia cuentan análisis y no miden la duración de la batería.
 
 ## Solo combate
 
@@ -98,7 +104,7 @@ Para Pokémon Añil prueba **Nuzlocke** o **Nombres**. Ajusta **Rival · Nombre*
 
 Con la captura activa, **Cambiar → Tu Pokémon** fija tu especie (M) sin detener la lectura del rival. **Cambiar → Tu Pokémon → Volver a detección automática** quita la selección fija. También puedes fijar al rival y devolverlo al modo automático de forma independiente. En modo Sprites solo se reconocen las especies enseñadas para ese lado y perfil.
 
-El lector comprueba cambios visuales cada 100 ms como máximo cuando recibe fotogramas. Al detectar cambios acelera las lecturas de ese lado. Las áreas estables se vuelven a leer tras 650 ms. La interfaz consulta los resultados cada 75 ms y requiere dos lecturas distintas coincidentes. Estos intervalos internos no garantizan una latencia en la consola. Una lectura aislada no borra la ficha. Se mantiene hasta dos segundos desde la última coincidencia y cambia directamente al confirmar otra especie. Sin fotogramas recientes, el resultado caduca.
+En los modos sin IA, el lector comprueba cambios visuales cada 100 ms como máximo cuando recibe fotogramas. Al detectar cambios acelera las lecturas de ese lado. Las áreas estables se vuelven a leer tras 650 ms. La interfaz consulta los resultados cada 75 ms y requiere dos lecturas distintas coincidentes. Estos intervalos internos no garantizan una latencia en la consola. Una lectura aislada no borra la ficha. Se mantiene hasta dos segundos desde la última coincidencia y cambia directamente al confirmar otra especie. Sin fotogramas recientes, el resultado caduca.
 
 ### Cuando un botón o una barra tapa el sprite
 

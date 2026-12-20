@@ -45,10 +45,64 @@ final class BattleGate {
     private static boolean inside(float[] b,int i,float x,float y){
         return x>=b[i] && x<=b[i+2] && y>=b[i+1] && y<=b[i+3];
     }
+    // Compare a sparse sample with the last classified frame, not the last
+    // probe. A moving sprite often keeps its palette while changing position.
+    private static final int SAMPLES=32*24;
+    private final int[][] baseline=new int[2][SAMPLES],histogram=new int[2][512];
+    private final int[] pixels=new int[SAMPLES],counts=new int[512];
+    private final long[] analyzed={-1,-1};
+    private final int[] stable=new int[2];
+    private boolean transition=true;
+
+    private boolean changed(ByteBuffer data,int stride,int width,int height,float[] boxes,
+                            int side,long now,boolean force){
+        int i=8+4*side;
+        int x0=(int)(width*boxes[i]),y0=(int)(height*boxes[i+1]);
+        int w=(int)(width*boxes[i+2])-x0,h=(int)(height*boxes[i+3])-y0;
+        java.util.Arrays.fill(counts,0);
+        int moved=0;
+        for(int y=0,k=0;y<24;y++){
+            int offset=(y0+h*(2*y+1)/48)*stride;
+            for(int x=0;x<32;x++,k++){
+                int p=offset+4*(x0+w*(2*x+1)/64);
+                int r=data.get(p)&255,g=data.get(p+1)&255,b=data.get(p+2)&255;
+                int old=baseline[side][k];
+                if(Math.abs(r-(old>>16))+Math.abs(g-((old>>8)&255))+Math.abs(b-(old&255))>96)moved++;
+                pixels[k]=(r<<16)|(g<<8)|b;
+                counts[((r>>5)<<6)|((g>>5)<<3)|(b>>5)]++;
+            }
+        }
+        int diff=0;
+        for(int k=0;k<counts.length;k++)diff+=Math.abs(counts[k]-histogram[side][k]);
+        long elapsed=now-analyzed[side];
+        if(!force && elapsed<(confirmed[side]==0?1500:1000)){
+            if(moved<12 || diff<44)return false;
+            // A confirmed, animated pose may drift a little on every frame.
+            // Large palette changes still wake the classifier immediately.
+            if(stable[side]>=2 && elapsed<520 && diff<180)return false;
+        }
+        analyzed[side]=now;
+        System.arraycopy(pixels,0,baseline[side],0,SAMPLES);
+        System.arraycopy(counts,0,histogram[side],0,counts.length);
+        return true;
+    }
+    // Bits 0 and 1 request fresh player/opponent classifications respectively.
+    int readMask(ByteBuffer data,int stride,int width,int height,float[] boxes,long now){
+        int mask=0;
+        for(int side=0;side<2;side++){
+            boolean force=transition || repeats[side]>0 ||
+                (confirmed[side]!=0 && (visibility&(1<<side))==0);
+            if(changed(data,stride,width,height,boxes,side,now,force))mask|=1<<side;
+        }
+        transition=false;
+        return mask;
+    }
     int delay(){return repeats[0]>0 || repeats[1]>0 || state!=WAIT ? 260 : 550;}
     // A sample is [player, opponent, player form, opponent form]. Null means
     // a scene transition. Refresh and expire each confirmed side independently.
-    int step(int[] sample,long now){
+    int step(int[] sample,long now){return step(sample,now,3);}
+    int step(int[] sample,long now,int fresh){
+        if(sample==null)transition=true;
         for(int i=0;i<2;i++){
             if(last[i]>=0 && now-last[i]>=GRACE){
                 confirmed[i]=confirmed[i+2]=0;
@@ -64,8 +118,10 @@ final class BattleGate {
             sample[0]!=confirmed[0] && sample[1]!=confirmed[1];
         boolean holding=false;
         for(int i=0;i<2;i++){
+            // Skipped sides cannot vote for a candidate or refresh a stale ID.
+            if((fresh&(1<<i))==0)continue;
             if((mask&(1<<i))==0){
-                repeats[i]=0;
+                stable[i]=repeats[i]=0;
                 holding|=confirmed[i]!=0;
                 continue;
             }
@@ -73,10 +129,12 @@ final class BattleGate {
             if(id==confirmed[i]){
                 last[i]=now;
                 if(form==0 || form==confirmed[i+2]){
+                    stable[i]=Math.min(2,stable[i]+1);
                     repeats[i]=0;
                     continue;
                 }
             }
+            stable[i]=0;
             if(reset || candidate[i]!=id || candidate[i+2]!=form)repeats[i]=0;
             candidate[i]=id;candidate[i+2]=form;
             // A lone sprite needs more evidence to start a battle.

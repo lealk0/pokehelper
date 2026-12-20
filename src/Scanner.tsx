@@ -347,7 +347,7 @@ export function useScanner() {
             });
           }
         }
-        timer = window.setTimeout(tick, mode === "live" ? 75 : 300);
+        timer = window.setTimeout(tick, mode === "live" ? (method === "ai" ? 200 : 75) : 300);
       } catch {
         if (!cancelled) {
           stop();

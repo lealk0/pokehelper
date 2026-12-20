@@ -29,9 +29,10 @@ jobs:
       - run: npm test
       - name: Test capture timing and automatic sprite framing
         run: |
-          javac -d "$RUNNER_TEMP/clock" native/RoaringMoon.java tests/RoaringMoonTest.java native/ArcanineForm.java tests/ArcanineFormTest.java native/BattleGate.java tests/BattleGateTest.java native/ScanClock.java tests/ScanClockTest.java native/SpriteLocator.java tests/SpriteLocatorTest.java
+          javac -d "$RUNNER_TEMP/clock" native/RoaringMoon.java tests/RoaringMoonTest.java native/ArcanineForm.java tests/ArcanineFormTest.java native/BattleGate.java tests/BattleGateTest.java tests/BatteryTest.java native/ScanClock.java tests/ScanClockTest.java native/SpriteLocator.java tests/SpriteLocatorTest.java
           java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.RoaringMoonTest
           java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.ArcanineFormTest
+          java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.BatteryTest
           java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.BattleGateTest
           java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.ScanClockTest
           java -ea -cp "$RUNNER_TEMP/clock" io.github.lealk0.pokehelper.demo.SpriteLocatorTest
@@ -79,4 +80,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.27.0 · Sprites de cuerpo completo para Simipour y otras 36 especies. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.28.0 · Ahorro automático en IA. Análisis adaptativo por lado en Solo combate y lectura directa de recuadros. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest
