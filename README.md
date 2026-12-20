@@ -1,6 +1,8 @@
-# PokeHelper · 0.24.0
+# PokeHelper · 0.25.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
+
+En Combate se mide el área visible de cada tira de sprites en su orientación actual. Todos los fotogramas comparten el mismo encuadre y los sprites anchos mantienen sus proporciones. Los GIF conservan su lienzo completo. Las miniaturas y los detalles mantienen su tamaño original.
 
 ## Pokémon paradoja y Terapagos
 

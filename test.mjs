@@ -482,3 +482,15 @@ test("Stellar Terapagos and Roaring Moon have independent profiles", () => {
   assert.equal(forGame(dex[1004],8,0,10277).formLabel,"");
   assert.equal(forGame(dex[1004],8,0).total,590);
 });
+
+import { spriteBounds } from "./src/spriteBounds.ts";
+test("battle frame keeps all poses centered in a single crop", () => {
+  const pixels = new Uint8ClampedArray(2*12*10*4);
+  pixels[4*(24*2+4)+3]=255;
+  pixels[4*(24*8+12+8)+3]=255;
+  assert.deepEqual(spriteBounds(pixels,12,10,2),{x:4,y:2,width:5,height:7,pad:0});
+  pixels.fill(0);
+  assert.deepEqual(spriteBounds(pixels,12,10,2),{x:0,y:0,width:12,height:10,pad:0});
+  pixels[3]=pixels[4*23+3]=255;
+  assert.deepEqual(spriteBounds(pixels,12,10,2),{x:0,y:0,width:12,height:1,pad:4});
+});

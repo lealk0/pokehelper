@@ -267,6 +267,7 @@ function App() {
                 asset={art.pack.get(s.artId)}
                 play={anim && screen === "battle"}
                 id={s.artId}
+                battle
                 flip={i === 0}
               />
               <small>

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useState, useEffect, useRef } from "react";
 import { unzipSync, strFromU8 } from "fflate";
+import { spriteBounds } from "./spriteBounds";
 import formCredits from "./formCredits.txt?raw";
 import credits from "./CREDITOS.txt?raw";
 
@@ -269,12 +270,14 @@ export function ArtSettings({
 export function LocalSprite({
   asset: custom,
   id,
+  battle = false,
   flip = false,
   play = false,
   thumb = false,
 }: {
   asset?: Asset;
   id: number;
+  battle?: boolean;
   flip?: boolean;
   play?: boolean;
   thumb?: boolean;
@@ -326,9 +329,24 @@ export function LocalSprite({
         if (!ctx) return;
         let frame = 0;
         const row = rows > 1 && !thumb ? (flip ? 1 : rows - 1) : 0;
+        let bounds = { x: 0, y: 0, width: w, height: h, pad: 0 };
+        if (battle && !asset.native) {
+          // Read just the selected row once, even with animation disabled.
+          const strip = document.createElement("canvas");
+          strip.width = w * times.length;
+          strip.height = h;
+          const sample = strip.getContext("2d");
+          if (sample && strip.width) {
+            sample.drawImage(img, 0, row * h, strip.width, h, 0, 0, strip.width, h);
+            bounds = spriteBounds(sample.getImageData(0, 0, strip.width, h).data, w, h, times.length);
+          }
+        }
+        const { x, y, width, height, pad } = bounds;
+        ctx.canvas.width = width;
+        ctx.canvas.height = height + 2 * pad;
         function draw() {
-          ctx!.clearRect(0, 0, w, h);
-          ctx!.drawImage(img, w * frame, row * h, w, h, 0, 0, w, h);
+          ctx!.clearRect(0, 0, width, height + 2 * pad);
+          ctx!.drawImage(img, w * frame + x, row * h + y, width, height, 0, pad, width, height);
           if (motion && times.length > 1)
             timer = window.setTimeout(draw, times[frame]);
           frame = (frame + 1) % times.length;
@@ -341,7 +359,7 @@ export function LocalSprite({
       clearTimeout(timer);
       bitmap?.close();
     };
-  }, [asset, flip, motion, thumb]);
+  }, [asset, battle, flip, motion, thumb]);
   if (!asset)
     return (
       <span aria-hidden className={thumb ? "artThumb" : "artSprite"}>
@@ -350,7 +368,10 @@ export function LocalSprite({
     );
   const props = {
     className: thumb ? "artThumb" : "artSprite",
-    style: { transform: flip && asset.rows === 1 ? "scaleX(-1)" : undefined },
+    style: {
+      transform: flip && asset.rows === 1 ? "scaleX(-1)" : undefined,
+      height: battle ? (asset.native ? Math.min(84, 84 * 1.45 * asset.h / asset.w) : 84) + "%" : undefined,
+    },
   };
   return asset.native && motion ? (
     <img {...props} alt="" src={url || undefined} />
