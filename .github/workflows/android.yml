@@ -43,7 +43,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-universal-debug.apk PokeHelper-demo.apk
           cp android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk PokeHelper-AYN.apk
           for apk in PokeHelper-AYN.apk PokeHelper-demo.apk; do
-            for batch in {250..258} 275; do
+            for batch in {250..258} 275 fullbody; do
               unzip -p "$apk" "assets/public/art/$batch.zip" | cmp - "public/art/$batch.zip"
             done
             unzip -p "$apk" assets/patterns.dat | cmp - native/models/patterns.gz
@@ -79,4 +79,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.26.0 · Tipografía pixel art Jersey 25 y textos más legibles en combate y navegación. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest
+          gh release create "demo-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" PokeHelper-demo.apk PokeHelper-AYN.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "PokeHelper · Android demo $GITHUB_RUN_NUMBER" --notes "v0.27.0 · Sprites de cuerpo completo para Simipour y otras 36 especies. PokeHelper-AYN.apk para ARM64 o PokeHelper-demo.apk universal. Procesamiento local de sprites sin leer nombres. Puedes fijar cada lado independientemente. Experimental. Firma temporal, reinstalar borra los datos locales. Créditos en Ajustes y README." --latest

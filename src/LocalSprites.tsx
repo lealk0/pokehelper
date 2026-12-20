@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { unzipSync, strFromU8 } from "fflate";
 import { spriteBounds } from "./spriteBounds";
+import bodyIndex from "./fullbody.json";
 import formCredits from "./formCredits.txt?raw";
 import credits from "./CREDITOS.txt?raw";
 
@@ -13,6 +14,7 @@ type Asset = {
   rows: number;
   times: number[];
   native: boolean;
+  fullBody?: boolean;
 };
 type Pack = Map<number, Asset>;
 // Each 40-entry archive is local to the APK and shared by every visible card.
@@ -46,6 +48,32 @@ function loadBatch(id: number) {
   batches.set(batch, task);
   if (batches.size > 5) batches.delete(batches.keys().next().value!);
   return task;
+}
+// Keep the original portraits for team matching and as an offline fallback.
+type BodySize = { png: number[]; gif?: number[] };
+const bodies: Record<number, BodySize> = bodyIndex;
+let bodyFiles: Promise<Record<string, Uint8Array>> | undefined;
+async function loadSprite(id: number, animate: boolean): Promise<Asset | undefined> {
+  const size = bodies[id];
+  if (size) {
+    bodyFiles ??= fetch("./art/fullbody.zip").then(async response => {
+      if (!response.ok) throw Error("Missing full body sprites");
+      return unzipSync(new Uint8Array(await response.arrayBuffer()));
+    }).catch(error => {
+      bodyFiles = undefined;
+      throw error;
+    });
+    const files = await bodyFiles.catch(() => undefined);
+    const native = !!(animate && size.gif && files?.[id + ".gif"]);
+    const ext = native ? "gif" : "png";
+    const data = files?.[id + "." + ext];
+    if (data) {
+      const [w,h] = (native && size.gif) || size.png;
+      return { id, w, h, rows: 1, times: [100], native, fullBody: true,
+        blob: new Blob([new Uint8Array(data)], { type: "image/" + ext }) };
+    }
+  }
+  return (await loadBatch(id)).get(id);
 }
 const MB = 1024 * 1024;
 function database() {
@@ -282,15 +310,18 @@ export function LocalSprite({
   play?: boolean;
   thumb?: boolean;
 }) {
+  const [badGif, setBadGif] = useState<number>();
+  const motion = play && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animateBody = motion && !!bodies[id]?.gif && badGif !== id;
   const [loaded, setLoaded] = useState<Asset>();
   const [failed, fail] = useState(false);
   useEffect(() => {
     if (custom) return;
     let active = true;
     fail(false);
-    loadBatch(id)
-      .then((p) => {
-        if (active) setLoaded(p.get(id));
+    loadSprite(id, animateBody)
+      .then((sprite) => {
+        if (active) setLoaded(sprite);
       })
       .catch(() => {
         if (active) fail(true);
@@ -298,12 +329,11 @@ export function LocalSprite({
     return () => {
       active = false;
     };
-  }, [id, custom]);
+  }, [id, custom, animateBody]);
   const asset = custom || (loaded?.id === id ? loaded : undefined);
   const ref = useRef<HTMLCanvasElement>(null);
   const [url, setUrl] = useState("");
-  const motion =
-    play && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   useEffect(() => {
     if (!asset) return;
     let active = true,
@@ -330,7 +360,7 @@ export function LocalSprite({
         let frame = 0;
         const row = rows > 1 && !thumb ? (flip ? 1 : rows - 1) : 0;
         let bounds = { x: 0, y: 0, width: w, height: h, pad: 0 };
-        if (battle && !asset.native) {
+        if ((battle || asset.fullBody) && !asset.native) {
           // Read just the selected row once, even with animation disabled.
           const strip = document.createElement("canvas");
           strip.width = w * times.length;
@@ -353,14 +383,21 @@ export function LocalSprite({
         }
         draw();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!active) return;
+        if (asset.fullBody) {
+          loadBatch(asset.id).then(pack => {
+            if (active) setLoaded(pack.get(asset.id));
+          }).catch(() => { if (active) fail(true); });
+        } else fail(true);
+      });
     return () => {
       active = false;
       clearTimeout(timer);
       bitmap?.close();
     };
   }, [asset, battle, flip, motion, thumb]);
-  if (!asset)
+  if (!asset || failed)
     return (
       <span aria-hidden className={thumb ? "artThumb" : "artSprite"}>
         {failed ? "?" : ""}
@@ -374,7 +411,9 @@ export function LocalSprite({
     },
   };
   return asset.native && motion ? (
-    <img {...props} alt="" src={url || undefined} />
+    <img {...props} alt="" src={url || undefined} onError={() => {
+      if (asset.fullBody) setBadGif(id);
+    }} />
   ) : (
     <canvas {...props} aria-hidden ref={ref} width={asset.w} height={asset.h} />
   );

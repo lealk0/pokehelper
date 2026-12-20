@@ -494,3 +494,22 @@ test("battle frame keeps all poses centered in a single crop", () => {
   pixels[3]=pixels[4*23+3]=255;
   assert.deepEqual(spriteBounds(pixels,12,10,2),{x:0,y:0,width:12,height:1,pad:4});
 });
+
+test("full-body art covers every portrait-only species with offline PNG fallback", () => {
+  const files = unzipSync(readFileSync("public/art/fullbody.zip"));
+  const index = JSON.parse(readFileSync("src/fullbody.json","utf8"));
+  const portraits = [...readFileSync("src/CREDITOS.txt","utf8").matchAll(/^(\d{4}) .*retrato Normal\.png/gm)];
+  assert.equal(portraits.length,37);
+  assert.deepEqual(Object.keys(index).map(Number),portraits.map(m=>Number(m[1])));
+  assert.ok(index[516].gif);
+  assert.equal(Object.values(index).filter(m=>m.gif).length,20);
+  for(const [id,m] of Object.entries(index)){
+    const png=Buffer.from(files[id+".png"]);
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],m.png);
+    if(m.gif){
+      const gif=Buffer.from(files[id+".gif"]);
+      assert.equal(gif.toString("ascii",0,3),"GIF");
+      assert.deepEqual([gif.readUInt16LE(6),gif.readUInt16LE(8)],m.gif);
+    }
+  }
+});

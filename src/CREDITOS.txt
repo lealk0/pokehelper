@@ -1030,3 +1030,42 @@ Las rutas forms corresponden a variantes disponibles. Se incluyen los créditos 
 1023 Iron Crown — G〜, Top_Kec — retrato Normal.png con movimiento añadido
 1024 Terapagos — G〜 — art/1024/Idle
 1025 Pecharunt — G〜 — art/1025/Idle
+Cuerpo completo · Pokémon Showdown · https://play.pokemonshowdown.com/sprites/
+Los retratos de estas especies se conservan como respaldo.
+0514 Simisear — simisear.png · simisear.gif
+0516 Simipour — simipour.png · simipour.gif
+0520 Tranquill — tranquill.png · tranquill.gif
+0522 Blitzle — blitzle.png · blitzle.gif
+0523 Zebstrika — zebstrika.png · zebstrika.gif
+0538 Throh — throh.png · throh.gif
+0558 Crustle — crustle.png · crustle.gif
+0564 Tirtouga — tirtouga.png · tirtouga.gif
+0565 Carracosta — carracosta.png · carracosta.gif
+0591 Amoonguss — amoonguss.png · amoonguss.gif
+0592 Frillish — frillish.png · frillish.gif
+0616 Shelmet — shelmet.png · shelmet.gif
+0626 Bouffalant — bouffalant.png · bouffalant.gif
+0732 Trumbeak — trumbeak.png · trumbeak.gif
+0735 Gumshoos — gumshoos.png · gumshoos.gif
+0756 Shiinotic — shiinotic.png · shiinotic.gif
+0765 Oranguru — oranguru.png
+0839 Coalossal — coalossal.png · coalossal.gif
+0866 Mr. Rime — mrrime.png · mrrime.gif
+0893 Zarude — zarude.png
+0931 Squawkabilly — squawkabilly.png
+0942 Maschiff — maschiff.png
+0943 Mabosstiff — mabosstiff.png
+0944 Shroodle — shroodle.png
+0947 Brambleghast — brambleghast.png
+0949 Toedscruel — toedscruel.png
+0950 Klawf — klawf.png
+0954 Rabsca — rabsca.png
+0956 Espathra — espathra.png
+0973 Flamigo — flamigo.png
+0986 Brute Bonnet — brutebonnet.png
+0993 Iron Jugulis — ironjugulis.png
+1001 Wo-Chien — wochien.png · wochien.gif
+1002 Chien-Pao — chienpao.png · chienpao.gif
+1014 Okidogi — okidogi.png
+1022 Iron Boulder — ironboulder.png
+1023 Iron Crown — ironcrown.png

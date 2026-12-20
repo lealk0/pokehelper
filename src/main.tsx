@@ -370,8 +370,8 @@ function App() {
                     "Experimental scanner. Tap Scan during battle to calibrate.",
                   )
                 : t(
-                    "1025 especies con gráficos locales, incluidos 37 retratos animados. Sin captura de pantalla ni reconocimiento automático.",
-                    "1025 species with built-in artwork, including 37 animated portraits. No screen capture or automatic recognition.",
+                    "1025 especies con sprites de cuerpo completo disponibles sin conexión. Sin captura de pantalla ni reconocimiento automático.",
+                    "1025 species with offline full-body sprites. No screen capture or automatic recognition.",
                   )}
             </p>
             <button

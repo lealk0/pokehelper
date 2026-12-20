@@ -1,4 +1,4 @@
-# PokeHelper · 0.26.0
+# PokeHelper · 0.27.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -118,7 +118,7 @@ Para regenerar los datos, usa `python scripts/dex.py /ruta/a/pokeapi/data/v2/csv
 
 ## Sprites integrados
 
-La app incluye gráficos para las 1025 especies desde el primer inicio. Las páginas de la Pokédex y el combate cargan grupos locales de 40 especies bajo demanda. Los 37 retratos con movimiento sustituyen a las animaciones de cuerpo completo que faltaban. Hay cuatro variantes disponibles en lugar de la forma base (0668, 0870, 0999 y 1008).
+La app incluye gráficos para las 1025 especies desde el primer inicio. Las páginas de la Pokédex y el combate cargan grupos locales de 40 especies bajo demanda. Para las 37 especies que solo tenían retrato, fullbody.zip añade 37 sprites completos de Pokémon Showdown y 20 GIF. Los PNG se usan en miniaturas, con movimiento reducido y cuando falta la animación. El índice de equipo conserva los retratos originales. Hay cuatro variantes disponibles en lugar de la forma base (0668, 0870, 0999 y 1008).
 
 Revisa **Ajustes → Créditos de sprites** o el [listado por especie](src/CREDITOS.txt). Gráficos de PMD SpriteCollab. Uso no comercial y atribución obligatoria. Los retratos y algunos cuadros estáticos llevan un desplazamiento de un píxel. Se conservan las vistas frontal y diagonales y los tiempos de las secuencias.
 
