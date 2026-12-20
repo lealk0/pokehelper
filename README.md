@@ -1,4 +1,4 @@
-# PokeHelper · 0.25.0
+# PokeHelper · 0.26.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
@@ -149,4 +149,4 @@ React + TypeScript + Tailwind. La Pokédex Nacional contiene las 1025 especies d
 
 ## Créditos
 
-Datos de [PokeAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv). Proyecto independiente sin afiliación oficial con Pokémon. Pixelify Sans vía Fontsource (SIL OFL 1.1, ver public/Pixelify-Sans-LICENSE.txt). Gráficos y créditos de [PMD SpriteCollab](https://sprites.pmdcollab.org/) bajo [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) para las contribuciones de la comunidad.
+Datos de [PokeAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv). Proyecto independiente sin afiliación oficial con Pokémon. Jersey 25 vía Fontsource (SIL OFL 1.1, ver public/Jersey-25-LICENSE.txt). Gráficos y créditos de [PMD SpriteCollab](https://sprites.pmdcollab.org/) bajo [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) para las contribuciones de la comunidad.

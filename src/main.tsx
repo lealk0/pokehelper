@@ -1,8 +1,7 @@
 import { android, Scanner, useScanner } from "./Scanner";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource/pixelify-sans/latin-600.css";
-import "@fontsource/pixelify-sans/latin-700.css";
+import "@fontsource/jersey-25/latin-400.css";
 import "./style.css";
 import {
   localized,
@@ -275,7 +274,7 @@ function App() {
                 {s.fallback ? " · IX" : ""}
               </small>
               <strong
-                style={{ fontSize: s.name.length > 10 ? "1.09rem" : undefined }}
+                style={{ fontSize: s.name.length > 10 ? "1.23rem" : undefined }}
               >
                 {s.name}
               </strong>
