@@ -267,7 +267,7 @@ function App() {
                 asset={art.pack.get(s.artId)}
                 play={anim && screen === "battle"}
                 id={s.artId}
-                flip={!!i}
+                flip={i === 0}
               />
               <small>
                 {code(id)} · {s.formLabel || (autoForm(i) && overrides[i] < 0 && !scan.readings[i].form?.id && formOptions(id,lang).length ? t("Forma ?", "Form ?") : s.region)}
