@@ -1,8 +1,18 @@
-# PokeHelper · 0.29.0
+# PokeHelper · 0.30.0
 
 Simulador web y Android para la pantalla secundaria de la AYN Thor. Abre directamente el combate. Pulsa una columna para consultar sus detalles o usa Cambiar para elegir un lado y buscar por número o nombre. Ajustes permite cambiar de idioma, desactivar el movimiento y restablecer el ejemplo.
 
 En Combate se mide el área visible de cada tira de sprites en su orientación actual. Todos los fotogramas comparten el mismo encuadre y los sprites anchos mantienen sus proporciones. Los GIF conservan su lienzo completo. Las miniaturas y los detalles mantienen su tamaño original.
+
+## Legendarios
+
+El lector cubre 71 legendarios y 36 fichas alternativas de la Pokédex local. La [tabla de pruebas](pruebas-legendarios.csv) distingue las poses del paquete de referencia de las fichas de combate. Cada fila se evaluó en una escena simulada por lado, a tamaño normal, reducido con menú y variocolor. Para Eternatus Eternamax solo se probó la imagen estática normal de Showdown. Estas pruebas comprueban el índice local y no miden la precisión en juegos distintos.
+
+En simulaciones con fotogramas de los GIF del índice, Kyurem Negro acertó en 218 de 218 pruebas y Lugia en 141 de 150. Nueve fotogramas frontales de Lugia con las alas extendidas quedaron sin identificar. Estas cifras incluyen poses repetidas y no son mediciones en la consola.
+
+Las dos fases de Xerneas comparten ficha. El reconocimiento de Silvally identifica la especie sin deducir el disco equipado. Las poses de Ogerpon se agrupan por máscara. Solo Mega Latias y Mega Latios requieren confirmación si son indistinguibles.
+
+Para regenerar el índice usa también las imágenes de scripts/legendary-poses.json con los mismos prefijos que las megas y los GIF de Showdown de Lugia y Kyurem Negro en ambas vistas, en las carpetas animado correspondientes.
 
 ## Pokémon paradoja y Terapagos
 
@@ -22,7 +32,7 @@ En IA automática aparece una pregunta en la propia ficha solo si se confirman d
 
 La IA automática compara la posición de las marcas en ambos lados del combate. Calcula escala, desplazamiento y un cambio de color común antes de comprobar una muestra de puntos del sprite. Cuando dos especies son casi idénticas, puede quedar en espera. Las poses no cubiertas por el índice siguen usando el clasificador local. El modo Solo combate mantiene la forma confirmada del lado que sigue en pantalla aunque cambie el contrario.
 
-Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos /ruta/a/variantes /ruta/a/paradojas /ruta/a/megas`. Para STARMIE, GLIMMORA, SCOVILLAIN y las formas enumeradas en scripts/mega-forms.json utiliza los PNG del Generation 9 Pack de Front, Back, Front shiny y Back shiny con prefijos Front-, Back-, FrontS- y BackS- respectivamente. El archivo scripts/charizard-x-colors.json contiene promedios de color de una cuadrícula de 20 × 16 celdas de la pose trasera. En paradojas usa los PNG del Generation 9 Pack con el nombre de la especie en mayúsculas sin espacios seguido de -Back o -Front. Añade -v para la espalda alternativa y después -s para shiny. Ejemplos: ROARINGMOON-Back-v-s.png y TERAPAGOS_2-Back.png. Conserva los GIF disponibles en las carpetas animado de Showdown. Incluye el GIF de Showdown en `0706/espalda/animado/goodra-hisui.gif`. En variantes coloca GOODRA_1.png del Generation 9 Pack de Back shiny como Back-s-h.png y las dos versiones opcionales Vanilla Style de Back y Back shiny como Back-v-h.png y Back-v-s-h.png. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.535 vistas traseras y 1.512 frontales. No guarda capturas del usuario.
+Para regenerar native/models/patterns.gz se necesitan NumPy, Pillow y los sprites estáticos de referencia de Pokémon Showdown organizados por número, vista y nombre de archivo. Ejecuta `python scripts/patterns.py /ruta/a/PokeVision/datos /ruta/a/variantes /ruta/a/paradojas /ruta/a/megas`. Para STARMIE, GLIMMORA, SCOVILLAIN y las formas enumeradas en scripts/mega-forms.json utiliza los PNG del Generation 9 Pack de Front, Back, Front shiny y Back shiny con prefijos Front-, Back-, FrontS- y BackS- respectivamente. El archivo scripts/charizard-x-colors.json contiene promedios de color de una cuadrícula de 20 × 16 celdas de la pose trasera. En paradojas usa los PNG del Generation 9 Pack con el nombre de la especie en mayúsculas sin espacios seguido de -Back o -Front. Añade -v para la espalda alternativa y después -s para shiny. Ejemplos: ROARINGMOON-Back-v-s.png y TERAPAGOS_2-Back.png. Conserva los GIF disponibles en las carpetas animado de Showdown. Incluye el GIF de Showdown en `0706/espalda/animado/goodra-hisui.gif`. En variantes coloca GOODRA_1.png del Generation 9 Pack de Back shiny como Back-s-h.png y las dos versiones opcionales Vanilla Style de Back y Back shiny como Back-v-h.png y Back-v-s-h.png. El archivo scripts/pattern-forms.json vincula cada nombre alternativo con su ficha. El índice incluye puntos y medidas de 1.698 vistas traseras y 1.671 frontales. No guarda capturas del usuario.
 
 ## Arcanine
 

@@ -446,7 +446,11 @@ test("pattern banks cover both views with valid geometry and form IDs", () => {
     assert.equal(seen.size,1025);
     const megaKeys=Object.keys(variants).filter(k=>variants[k][1].startsWith("Mega"));
     assert.equal(megaKeys.length,92);
-    for(const key of [...megaKeys,10022,10023])
+    const legendaryIds = new Set([144, 145, 146, 150, 243, 244, 245, 249, 250, 377, 378, 379, 380, 381, 382, 383, 384, 480, 481, 482, 483, 484, 485, 486, 487, 488, 638, 639, 640, 641, 642, 643, 644, 645, 646, 716, 717, 718, 772, 773, 785, 786, 787, 788, 789, 790, 791, 792, 800, 888, 889, 890, 891, 892, 894, 895, 896, 897, 898, 905, 1001, 1002, 1003, 1004, 1007, 1008, 1014, 1015, 1016, 1017, 1024]);
+    const legendaryForms = Object.keys(variants).filter(k=>legendaryIds.has(variants[k][0]));
+    assert.equal(legendaryIds.size,71);
+    assert.equal(legendaryForms.length,36);
+    for(const key of [...megaKeys,...legendaryIds,...legendaryForms])
       assert.ok(keys.has(Number(key)), "missing form "+key+" side "+side);
   }
   // Two pairs of RGB detail patches in player/opponent order.

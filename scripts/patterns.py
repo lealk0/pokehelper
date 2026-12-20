@@ -85,14 +85,32 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
                         for i in range(0,gif.n_frames,max(1,(gif.n_frames+5)//6)):
                             gif.seek(i)
                             items.append(descriptor(gif,species,form))
-        # Generation 9 Pack, numbered forms and both palettes. Keep a shared
-        # form neutral when this pack uses the same pixels for both sexes.
+        # These two animations change wing geometry enough to lose a static match.
+        poses=[(249,"lugia",249),(646,"kyurem-black",10022)]
+        for species,stem,form in poses:
+            with Image.open(Path(sys.argv[1])/f"{species:04d}"/view/"animado"/(stem+".gif")) as gif:
+                for j in range(gif.n_frames):
+                    gif.seek(j)
+                    items.append(descriptor(gif,species,form))
+                    if species==249:
+                        # Keep the head and body detailed when wings dominate the frame.
+                        pose=gif.convert('RGBA')
+                        pose=pose.crop(pose.getbbox())
+                        if pose.width>1.5*pose.height:
+                            for edge in (.14,.25):
+                                cut=round(pose.width*edge)
+                                items.append(descriptor(pose.crop((cut,0,pose.width-cut,pose.height)),species,form))
+        # Generation 9 Pack, numbered forms and both palettes.
+        # Keep the form neutral when this pack uses the same pixels for both sexes.
         mega=json.loads((root/'scripts/mega-forms.json').read_text())
         mega.update({'STARMIE':121,'SCOVILLAIN':952,'GLIMMORA':970})
+        # Additional poses for crowns, masks and color changes.
+        mega.update(json.loads((root/'scripts/legendary-poses.json').read_text()))
         for name,form in mega.items():
             species=form if form<=1025 else catalog[str(form)][0]
             for suffix in ['', 'S']:
                 f=Path(sys.argv[4])/f'{side}{suffix}-{name}.png'
+                if not f.exists(): f=f.with_suffix('.PNG')
                 with Image.open(f) as raw:
                     im=raw.convert('RGBA')
                     im=im.crop(im.getbbox())
