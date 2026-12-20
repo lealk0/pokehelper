@@ -538,3 +538,14 @@ dialog:has(.scanner) {
   border-radius:.45rem;
 }
 .megaChoice button:is(:active,:focus-visible) { border-color:var(--cyan); }
+
+.language select {
+  margin: .45em 0;
+  max-width: 68%;
+  padding: .3em .5em;
+  font: inherit;
+  color: #66f5ed;
+  background: #17223c;
+  border: 1px solid #526587;
+  border-radius: 5px;
+}

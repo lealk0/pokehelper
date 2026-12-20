@@ -531,3 +531,29 @@ test("mega and fusion profiles keep distinct stats and labels", () => {
   assert.deepEqual(shared.stats,forGame(dex[677],8,0,10326).stats);
   assert.equal(forGame(dex[5],8,0,11020).formLabel,"");
 });
+
+import ptBR from "./src/pt-BR.json" with { type: "json" };
+import languageRules from "./src/rules.json" with { type: "json" };
+test("Portuguese covers interface strings, forms, species and ability slots", () => {
+  for (const file of ["main","TeamPanel","Scanner","LocalSprites"]) {
+    const source=readFileSync("src/"+file+".tsx","utf8");
+    for (const [,key] of source.matchAll(/\bt\(\s*"[^"]*"\s*,\s*"([^"]+)"/g))
+      assert.ok(ptBR.ui[key],key);
+  }
+  for (const s of dex) {
+    for (const key of [0,...formOptions(s.id,2).map(f=>f.key)]) {
+      const br=forGame(s,8,2,key), en=forGame(s,8,1,key);
+      assert.deepEqual(br.stats,en.stats);
+      assert.deepEqual(br.types,en.types);
+      assert.equal(br.artId,en.artId);
+      if(key) assert.ok(br.formLabel);
+      if(variants[key])assert.ok(ptBR.forms[variants[key][2]]);
+      for(const slot of br.slots.filter(Boolean))
+        assert.ok(ptBR.abilities[languageRules.abilities[slot][1]],String(slot));
+    }
+  }
+  assert.equal(forGame(dex[5],8,2).ability,"Chamas");
+  assert.equal(forGame(dex[5],8,1).ability,"Blaze");
+  assert.match(forGame(dex[5],8,2).weak,/Pedra ×4/);
+  assert.equal(forGame(dex[645],8,2,10023).formLabel,"Branco");
+});

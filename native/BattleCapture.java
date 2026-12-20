@@ -27,7 +27,7 @@ public class BattleCapture extends Plugin {
         try {
             CaptureService.begin();
             getContext().startForegroundService(new Intent(getContext(),CaptureService.class)
-                .putExtra("token",result.getData()));
+                .putExtra("language",(int)call.getInt("language",0)).putExtra("token",result.getData()));
             call.resolve();
         } catch (RuntimeException ex) {
             CaptureService.end("start"); call.reject("start");

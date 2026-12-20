@@ -1,3 +1,11 @@
+import pt from "./pt-BR.json" with { type: "json" };
+
+const textPT: Record<string,string> = pt.ui;
+const formPT: Record<string,string> = pt.forms;
+const abilityPT: Record<string,string> = pt.abilities;
+export const translate = (lang: number) => (es: string, en: string) =>
+  lang === 2 ? textPT[en] ?? en : lang === 1 ? en : es;
+
 import variants from "./variants.json" with { type: "json" };
 import national from "./national.json" with { type: "json" };
 import rules from "./rules.json" with { type: "json" };
@@ -69,6 +77,10 @@ const element = (n: number) => order[n - 1];
 const spanish: Record<number, string> = rules.es;
 const past: Record<number, number[][]> = rules.past;
 const abilities: Record<number, string[]> = rules.abilities;
+function abilityName(id: number, lang: number) {
+  const [es,en] = abilities[id];
+  return lang === 2 ? abilityPT[en] ?? en : lang ? en : es;
+}
 const mascots: Record<number, number> = {
   3: 0,
   6: 1,
@@ -159,9 +171,12 @@ function evolution(s: Species, g: number, lang: number) {
 }
 type Variant = [number, string, string, string, number[], number[], number[], number, number];
 const forms = variants as unknown as Record<number, Variant>;
+function variantName(v: Variant, lang: number) {
+  return lang === 2 ? formPT[v[2]] ?? v[2] : lang ? v[2] : v[1];
+}
 const dancerNames: Record<number, string[]> = {
-  8: ["Refinado", "Sensu"], 10: ["Apasionado", "Baile"],
-  13: ["Animado", "Pom-Pom"], 14: ["Plácido", "Pa’u"],
+  8: ["Refinado", "Sensu", "Sensu"], 10: ["Apasionado", "Baile", "Baile"],
+  13: ["Animado", "Pom-Pom", "Pom-Pom"], 14: ["Plácido", "Pa’u", "Pa’u"],
 };
 const bySpecies = new Map<number, number[]>();
 for (const [key, [id]] of Object.entries(forms)) {
@@ -172,7 +187,7 @@ for (const [key, [id]] of Object.entries(forms)) {
 bySpecies.set(741, [10, 13, 14, 8]);
 export function formOptions(id: number, lang: number) {
   return (bySpecies.get(id) ?? []).map(key => ({
-    key, label: id === 741 ? dancerNames[key][lang] : lang ? forms[key][2] : forms[key][1],
+    key, label: id === 741 ? dancerNames[key][lang] : variantName(forms[key],lang),
   }));
 }
 export function forGame(s: Species, game: number, lang = 0, style = 0) {
@@ -181,7 +196,7 @@ export function forGame(s: Species, game: number, lang = 0, style = 0) {
   const sharedMega = s.id === 678 && style === 11020;
   if (sharedMega) style = 10314;
   const variant = forms[style]?.[0] === s.id ? forms[style] : undefined;
-  const formLabel = sharedMega ? "Mega" : variant ? (lang ? variant[2] : variant[1])
+  const formLabel = sharedMega ? "Mega" : variant ? variantName(variant,lang)
     : s.id === 741 ? dancerNames[style]?.[lang] ?? "" : "";
   const fallback = (variant ? 9 : s.gen) > generation(game);
   const g = fallback ? 9 : generation(game);
@@ -208,7 +223,7 @@ export function forGame(s: Species, game: number, lang = 0, style = 0) {
   const describe = (values: number[]) =>
     effects
       .filter((e) => values.includes(e.factor))
-      .map((e) => (lang ? e.type : types[e.type][0]) + " ×" + e.factor)
+      .map((e) => translate(lang)(types[e.type][0], e.type) + " ×" + e.factor)
       .join(" · ") || "—";
   return {
     ...s,
@@ -228,9 +243,9 @@ export function forGame(s: Species, game: number, lang = 0, style = 0) {
       slots
         .slice(0, 2)
         .filter(Boolean)
-        .map((n) => abilities[n][lang])
+        .map((n) => abilityName(n,lang))
         .join(" / ") || "—",
-    hidden: g >= 5 && slots[2] ? abilities[slots[2]][lang] : "",
+    hidden: g >= 5 && slots[2] ? abilityName(slots[2],lang) : "",
     weak: describe([2, 4]),
     resist: describe([0.25, 0.5]),
     immune: describe([0]),

@@ -1,3 +1,4 @@
+import { translate } from "./data";
 import React, { useEffect, useRef, useState } from "react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
@@ -36,7 +37,7 @@ type Status = {
 };
 const bridge = registerPlugin<{
   readTeam(opts: { crops: string[] }): Promise<{ names: string[] }>;
-  start(): Promise<void>;
+  start(options: { language: number }): Promise<void>;
   stop(): Promise<void>;
   preview(): Promise<void>;
   status(after: { pSeq: number; oSeq: number }): Promise<Status>;
@@ -213,12 +214,12 @@ export function useScanner() {
     clear();
     if (android) void bridge.stop().catch(() => alert("stop"));
   }
-  async function start() {
+  async function start(language: number) {
     alert("");
     reset();
     set("asking");
     try {
-      await bridge.start();
+      await bridge.start({language});
       set("preview");
     } catch {
       clear();
@@ -402,7 +403,7 @@ export function Scanner({
   lang: number;
   home: () => void;
 }) {
-  const t = (a: string, b: string) => (lang ? b : a);
+  const t = translate(lang);
 
   const inputFile = useRef<HTMLInputElement>(null);
   const [importNote, note] = useState("");
@@ -576,19 +577,19 @@ export function Scanner({
               returnToBattle(false);
               draw(false);
               selectArea(2);
-              s.start();
+              s.start(lang);
             }}
           >
             {t("IA automática", "Automatic AI")}
           </button>
-          <button onClick={s.start}>
+          <button onClick={() => s.start(lang)}>
             {t("Otros modos", "Other modes")}
           </button>
           <button
             onClick={() => {
               s.chooseMethod("party");
               setParty(true);
-              s.start();
+              s.start(lang);
             }}
           >
             {t("Nuzlocke · Leer equipo", "Nuzlocke · Read party")}

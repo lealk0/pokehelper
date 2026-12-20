@@ -12,6 +12,10 @@
 
 Android builds use temporary signing keys. If an update reports a signature conflict, save your team information, settings, and original sprite files before uninstalling. Uninstalling clears local data. Each [release](https://github.com/lealk0/pokehelper/releases) includes SHA-256 checksums.
 
+## Language
+
+Open **Settings → Language** (the gear icon) to choose Español, English, or Português (Brasil). The app remembers the selection on this device.
+
 ## Compare Pokémon
 
 Use **Switch** to choose a Pokémon for either side. Open a Pokémon’s card for details or to select an alternate form. Stats are species base values. Type matchups exclude abilities, held items, and battle effects.

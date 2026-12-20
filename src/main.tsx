@@ -1,3 +1,4 @@
+import { translate } from "./data";
 import { android, Scanner, useScanner } from "./Scanner";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -18,7 +19,8 @@ import { ArtSettings, LocalSprite, useArt } from "./LocalSprites";
 const initial = { lang: 0, game: 8, anim: true, ids: [3, 6] };
 function boot() {
   try {
-    return JSON.parse(localStorage.getItem("ph.v1") || "null") ?? initial;
+    const saved = JSON.parse(localStorage.getItem("ph.v1") || "null");
+    return saved ? { ...initial, ...saved, lang: [0,1,2].includes(saved.lang) ? saved.lang : 0 } : initial;
   } catch {
     return initial;
   }
@@ -44,7 +46,7 @@ function App() {
   useEffect(() => {
     if (scan.mode === "preview" && screen !== "scan") scan.stop();
   }, [screen, scan.mode]);
-  const t = (es: string, en: string) => (lang ? en : es);
+  const t = translate(lang);
   const [side, choose] = useState(0);
   const [gen, filterGen] = useState(0);
   const [type, filterType] = useState("");
@@ -342,12 +344,14 @@ function App() {
         )}
         {screen === "settings" && (
           <>
-            <div className="row">
+            <label className="row language">
               {t("Idioma", "Language")}
-              <button onClick={() => set({ ...opts, lang: 1 - lang })}>
-                {lang ? "Español" : "English"}
-              </button>
-            </div>
+              <select value={lang} onChange={e => set({ ...opts, lang: Number(e.target.value) })}>
+                <option lang="es" value={0}>Español</option>
+                <option lang="en" value={1}>English</option>
+                <option lang="pt-BR" value={2}>Português (Brasil)</option>
+              </select>
+            </label>
             <div className="row">
               {t("Animaciones", "Animations")}
               <button
@@ -404,7 +408,7 @@ function App() {
               >
                 {profile(i)}
                 <span>
-                  {game === i ? "✓ " : ""}Gen{" "}
+                  {game === i ? "✓ " : ""} {t("Gen", "Gen")}{" "}
                   {i < 5 ? "III" : i < 8 ? "IV" : "IX"}
                 </span>
               </button>
@@ -470,7 +474,7 @@ function App() {
                 <option value={0}>{t("Todas", "All gens")}</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
                   <option key={i} value={i}>
-                    Gen {i}
+                    {t("Gen", "Gen")} {i}
                   </option>
                 ))}
               </select>
@@ -553,8 +557,8 @@ function App() {
               </label>
             )}
             <p>
-              {detail.size} · {detail.region}{!detail.formLabel && " · Gen " + detail.gen} <br />
-              {t("Datos", "Data")} · Gen {detail.g}
+              {detail.size} · {detail.region}{!detail.formLabel && " · " + t("Gen", "Gen") + " " + detail.gen} <br />
+              {t("Datos", "Data")} · {t("Gen", "Gen")} {detail.g}
             </p>
             <div className="grid grid-cols-3 gap-2">
               {detail.stats.map((v, i) => (

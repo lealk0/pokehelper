@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { translate } from "./data";
 import { useState, useEffect, useRef } from "react";
 import { unzipSync, strFromU8 } from "fflate";
 import { spriteBounds } from "./spriteBounds";
@@ -216,6 +217,7 @@ export function ArtSettings({
   lang: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const t = translate(lang);
   const { pack, state, update } = art;
   const busy = state === "loading";
   const [confirm, ask] = useState(false);
@@ -224,7 +226,7 @@ export function ArtSettings({
       <div className="row">
         Sprites · 1025/1025
         <button disabled={busy} onClick={() => input.current?.click()}>
-          {lang ? "Import ZIP" : "Importar ZIP"}
+          {t("Importar ZIP", "Import ZIP")}
         </button>
       </div>
       <input
@@ -242,29 +244,25 @@ export function ArtSettings({
         }}
       />
       <small>
-        {lang ? "Custom" : "Personalizados"} · {pack.size}
+        {t("Personalizados", "Custom")} · {pack.size}
         <br />
-        {lang ? "Local files only" : "Solo archivos locales"} · 64 MB
+        {t("Solo archivos locales", "Local files only")} · 64 MB
         <br />
         025.gif · 025.webp · 0025/Idle.png
       </small>
       <details className="credits">
         <summary>
-          {lang ? "Sprite credits" : "Créditos de sprites"} · PMD SpriteCollab
+          {t("Créditos de sprites", "Sprite credits")} · PMD SpriteCollab
         </summary>
         <pre>{credits}{"\n"}{formCredits}</pre>
       </details>
       <div role="status">
         {busy
-          ? lang
-            ? "Reading…"
-            : "Leyendo…"
+          ? t("Leyendo…", "Reading…")
           : state === "error"
-            ? lang
-              ? "Could not read sprites. Check ZIP and storage."
-              : "No se pudo leer. Revisa el ZIP y el almacenamiento."
+            ? t("No se pudo leer. Revisa el ZIP y el almacenamiento.", "Could not read sprites. Check ZIP and storage.")
             : state
-              ? (lang ? "Imported " : "Importados ") + state
+              ? (t("Importados ", "Imported ")) + state
               : ""}
       </div>
       {pack.size > 0 && (
@@ -279,17 +277,13 @@ export function ArtSettings({
           }}
         >
           {confirm
-            ? lang
-              ? "Confirm removal"
-              : "Confirmar borrado"
-            : lang
-              ? "Restore built-in sprites"
-              : "Restaurar originales"}
+            ? t("Confirmar borrado", "Confirm removal")
+            : t("Restaurar originales", "Restore built-in sprites")}
         </button>
       )}
       {confirm && (
         <button onClick={() => ask(false)}>
-          {lang ? "Cancel" : "Cancelar"}
+          {t("Cancelar", "Cancel")}
         </button>
       )}
     </section>

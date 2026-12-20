@@ -1,3 +1,4 @@
+import { translate } from "./data";
 import React, { useRef, useState } from "react";
 import { dex, localized, findSpecies, code } from "./data";
 import {
@@ -86,7 +87,7 @@ export function TeamPanel({
   close: () => void;
   refresh: () => void;
 }) {
-  const t = (a: string, b: string) => (lang ? b : a);
+  const t = translate(lang);
   const img = useRef<HTMLImageElement>(null);
   const [area, setArea] = useState<Box>(team.area);
   const [boxes, setBoxes] = useState<Layout>(
@@ -437,7 +438,7 @@ export function TeamPanel({
               <div className="partyRow">
                 <span>{i + 1}</span>
                 <input
-                  aria-label={"Alias " + (i + 1)}
+                  aria-label={t("Apodo", "Nickname") + " " + (i + 1)}
                   maxLength={30}
                   value={row.nickname}
                   placeholder={t("Apodo", "Nickname")}

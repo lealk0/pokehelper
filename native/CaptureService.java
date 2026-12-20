@@ -111,9 +111,12 @@ public final class CaptureService extends Service {
             nm.createNotificationChannel(new NotificationChannel("battle","PokeHelper 2D",NotificationManager.IMPORTANCE_LOW));
             PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,CaptureService.class)
                 .setAction("stop"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+            int language=intent.getIntExtra("language",0);
+            String status=language==2?"Captura de tela ativa":language==1?"Screen capture active":"Captura activa";
+            String stopLabel=language==2?"Parar":language==1?"Stop":"Detener";
             Notification n=new Notification.Builder(this,"battle").setSmallIcon(getApplicationInfo().icon)
-                .setContentTitle("PokeHelper · 2D").setContentText("Captura activa / Screen capture active")
-                .setOngoing(true).addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,"Detener / Stop",stop).build()).build();
+                .setContentTitle("PokeHelper · 2D").setContentText(status)
+                .setOngoing(true).addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,stopLabel,stop).build()).build();
             startForeground(52,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             Intent token=intent.getParcelableExtra("token");
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,token);
