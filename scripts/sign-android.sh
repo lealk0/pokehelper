@@ -11,7 +11,13 @@ for abi in AYN demo; do
   out="PokeHelper-$abi.apk"
   "$signer" sign --key "$work/sign.pk8" --cert "$work/cert.der" \
     --v4-signing-enabled false --out "$out" "unsigned-$abi.apk"
-  verified=$("$signer" verify --print-certs "$out")
-  grep -Fx "Signer #1 certificate SHA-256 digest: $(cat SIGNING-SHA256.txt)" <<<"$verified"
+  # Compare the actual certificate, independent of the SDK's display format.
+  "$signer" verify --print-certs-pem "$out" > "$work/verified.pem"
+  openssl x509 -in "$work/verified.pem" -outform DER -out "$work/actual.der"
+  cmp "$work/cert.der" "$work/actual.der" || {
+    echo "Unexpected signing certificate for $out" >&2
+    exit 1
+  }
+  echo "Verified $out against the release certificate"
 done
 sha256sum PokeHelper-demo.apk PokeHelper-AYN.apk > SHA256SUMS.txt
