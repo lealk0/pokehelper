@@ -6,6 +6,7 @@ on:
     paths:
       - 'capacitor.config.json'
       - 'prepare-android.mjs'
+      - 'package-lock.json'
       - 'native/**'
       - '.github/workflows/android.yml'
 permissions:
