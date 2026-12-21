@@ -53,7 +53,7 @@ export function matcher(dex: Entry[]) {
 
 export type Reading = {
   form?: Reading;
-  choice?: 380 | 381;
+  choice?: BattleChoice;
   candidate: number;
   since: number;
   id: number;
@@ -85,7 +85,7 @@ export function advance(
 
 export function advanceBattle(before: Reading, id: number | null, now: number, style: number) {
   const next = advance(before, id, now);
-  if (next.id === MEGA_CHOICE) return { ...next, choice: before.choice };
+  if (isTie(next.id)) return { ...next, choice: before.id === next.id ? before.choice : undefined };
   if (next.choice) return { ...next, choice: undefined };
   if (id === null) return before;
   if (!style && !before.form) return next;
@@ -99,10 +99,20 @@ export function advanceBattle(before: Reading, id: number | null, now: number, s
 
 // Never expose a negative detector token to a Pokédex lookup.
 export const MEGA_CHOICE = -1;
+export const tieOptions = {
+  [-1]: [380,381], [-2]: [841,842], [-3]: [10219,10228],
+} as const;
+export type BattleChoice = (typeof tieOptions)[keyof typeof tieOptions][number];
+export function isTie(id: number): id is keyof typeof tieOptions {
+  return id === -1 || id === -2 || id === -3;
+}
 export function resolveMega(signal: Reading): Reading {
-  if (signal.id !== MEGA_CHOICE) return signal;
-  if (!signal.choice) return empty();
-  return { ...signal, id: signal.choice, form: {
-    ...empty(), id: signal.choice === 380 ? 10062 : 10063, seen: signal.seen,
+  if (!isTie(signal.id)) return signal;
+  const options: readonly number[] = tieOptions[signal.id];
+  const key = signal.choice;
+  if (!key || !options.includes(key)) return empty();
+  const form = {380:10062,381:10063,841:10216,842:10217,10219:10219,10228:10228}[key];
+  return { ...signal, id: key >= 10000 ? 849 : key, form: {
+    ...empty(), id: form, seen: signal.seen,
   }};
 }

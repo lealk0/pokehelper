@@ -325,3 +325,42 @@ Full PLA-Gen 9 Sprites Credit List:
 https://docs.google.com/spreadsheets/d/1T-KC-4XDOeFKq0Z6tfN6Sz4JIlpaK7B8A0lbmBg9fNY/edit?usp=sharing
 
 And let me know if there is someone that I forget to mentions here.
+0003 venusaur-gmax · Gigamax — Pokémon Showdown · venusaur-gmax.png
+0006 charizard-gmax · Gigamax — Pokémon Showdown · charizard-gmax.png
+0009 blastoise-gmax · Gigamax — Pokémon Showdown · blastoise-gmax.png
+0012 butterfree-gmax · Gigamax — Pokémon Showdown · butterfree-gmax.png
+0025 pikachu-gmax · Gigamax — Pokémon Showdown · pikachu-gmax.png
+0052 meowth-gmax · Gigamax — Pokémon Showdown · meowth-gmax.gif
+0068 machamp-gmax · Gigamax — Pokémon Showdown · machamp-gmax.png
+0094 gengar-gmax · Gigamax — Pokémon Showdown · gengar-gmax.png
+0099 kingler-gmax · Gigamax — Pokémon Showdown · kingler-gmax.png
+0131 lapras-gmax · Gigamax — Pokémon Showdown · lapras-gmax.png
+0133 eevee-gmax · Gigamax — Pokémon Showdown · eevee-gmax.gif
+0143 snorlax-gmax · Gigamax — Pokémon Showdown · snorlax-gmax.png
+0569 garbodor-gmax · Gigamax — Pokémon Showdown · garbodor-gmax.gif
+0809 melmetal-gmax · Gigamax — Pokémon Showdown · melmetal-gmax.png
+0812 rillaboom-gmax · Gigamax — Pokémon Showdown · rillaboom-gmax.png
+0815 cinderace-gmax · Gigamax — Pokémon Showdown · cinderace-gmax.gif
+0818 inteleon-gmax · Gigamax — Pokémon Showdown · inteleon-gmax.png
+0823 corviknight-gmax · Gigamax — Pokémon Showdown · corviknight-gmax.png
+0826 orbeetle-gmax · Gigamax — Pokémon Showdown · orbeetle-gmax.gif
+0834 drednaw-gmax · Gigamax — Pokémon Showdown · drednaw-gmax.gif
+0839 coalossal-gmax · Gigamax — Pokémon Showdown · coalossal-gmax.gif
+0841 flapple-gmax · Gigamax — Pokémon Showdown · flapple-gmax.gif
+0842 appletun-gmax · Gigamax — Pokémon Showdown · appletun-gmax.gif
+0844 sandaconda-gmax · Gigamax — Pokémon Showdown · sandaconda-gmax.png
+0849 toxtricity-amped-gmax · Gigamax Aguda — Pokémon Showdown · toxtricity-gmax.gif
+0851 centiskorch-gmax · Gigamax — Pokémon Showdown · centiskorch-gmax.png
+0858 hatterene-gmax · Gigamax — Pokémon Showdown · hatterene-gmax.gif
+0861 grimmsnarl-gmax · Gigamax — Pokémon Showdown · grimmsnarl-gmax.png
+0869 alcremie-gmax · Gigamax — Pokémon Showdown · alcremie-gmax.png
+0879 copperajah-gmax · Gigamax — Pokémon Showdown · copperajah-gmax.png
+0884 duraludon-gmax · Gigamax — Pokémon Showdown · duraludon-gmax.png
+0892 urshifu-single-strike-gmax · Gigamax Brusco — Pokémon Showdown · urshifu-gmax.png
+0892 urshifu-rapid-strike-gmax · Gigamax Fluido — Pokémon Showdown · urshifu-rapidstrikegmax.png
+0849 toxtricity-low-key-gmax · Gigamax Grave — Pokémon Showdown · toxtricity-gmax.gif
+0718 zygarde-mega · Mega — Generation 9 Pack · ZYGARDE_4.png
+0491 darkrai-mega · Mega — Generation 9 Pack · DARKRAI_1.png
+0801 magearna-mega · Mega — Generation 9 Pack · MAGEARNA_2.png
+0801 magearna-original-mega · Mega Color Vetusto — Generation 9 Pack · MAGEARNA_3.png
+0807 zeraora-mega · Mega — Generation 9 Pack · ZERAORA_1.png

@@ -30,6 +30,12 @@ def descriptor(file, species, form):
     for k in idx:out.extend([x[k],y[k],inverse[ids[k]]])
     return out
 
+def partial(items,im,species,form):
+    # Retain the center and lower markings when a HUD clips the upper edge.
+    for top,bottom in ((.19,1),(.18,.79),(0,.8)):
+        tile=im.crop((0,round(im.height*top),im.width,round(im.height*bottom)))
+        items.append(descriptor(tile,species,form))
+
 root=Path(__file__).resolve().parents[1]
 catalog=json.loads((root/'src/variants.json').read_text())
 mapping=json.loads((root/'scripts/pattern-forms.json').read_text())
@@ -44,6 +50,22 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
                 if form>=10000:assert catalog[str(form)][0]==species
                 rec=descriptor(f,species,form)
                 if rec:items.append(rec)
+                if 10195 <= form <= 10227:
+                    with Image.open(f) as image:
+                        im=image.convert("RGBA")
+                        im=im.crop(im.getbbox())
+                        partial(items,im,species,form)
+                        # The long coils extend behind the menu on the left.
+                        if form==10220 and view=="espalda":
+                            for left,top,right,bottom in ((.23,.2,1,1),(.15,.15,.82,.84),(.25,.18,.82,1)):
+                                tile=im.crop(tuple(round(a*b) for a,b in zip((left,top,right,bottom),im.size*2)))
+                                items.append(descriptor(tile,species,form))
+                    gifpath=folder.parent/'animado'/(f.stem+'.gif')
+                    if gifpath.exists():
+                        with Image.open(gifpath) as gif:
+                            for j in range(0,gif.n_frames,max(1,(gif.n_frames+4)//5)):
+                                gif.seek(j)
+                                items.append(descriptor(gif,species,form))
         if view=='espalda':
             # Sample distinct shell poses. Keep the optional alternate art and
             # shiny palettes in the same species/form group for margin scoring.
@@ -118,6 +140,8 @@ with gzip.GzipFile(str(root/'native/models/patterns.gz'),'wb',mtime=0) as out:
                     if all(k%factor==0 for k in im.size):
                         im=im.resize(tuple(k//factor for k in im.size),Image.Resampling.NEAREST)
                     items.append(descriptor(im,species,form))
+                    if not suffix and 10278 <= form <= 10326:
+                        partial(items,im,species,form)
         items=list(dict.fromkeys(bytes(item) for item in items if item))
         assert len(items)>1200
         out.write(struct.pack('>H',len(items)))

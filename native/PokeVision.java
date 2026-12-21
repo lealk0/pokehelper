@@ -18,6 +18,7 @@ final class PokeVision implements AutoCloseable {
     private final SIFT sift=SIFT.create(0,3,.025,12,1.3);
     private final Table refs,parts;
     private final SpritePatterns patterns;
+    private final Contrast contrast;
     private final Mat vectors=new Mat(),empty=new Mat();
     private static final class Table {
         final int[] start=new int[2*N+1];
@@ -44,6 +45,7 @@ final class PokeVision implements AutoCloseable {
     }
 
     PokeVision(Assets files) throws IOException,OrtException {
+        contrast=new Contrast(files.open("contrast.dat"));
         patterns=new SpritePatterns(files.open("patterns.dat"));
         arcanine.load(files.open("arcanine.txt"));
         readForms(files.open("forms.txt"));
@@ -62,7 +64,7 @@ final class PokeVision implements AutoCloseable {
         vectors.create(5110,256,CvType.CV_32F);vectors.put(0,0,v);
     }
     @Override public void close(){
-        vectors.release();empty.release();sift.clear();
+        contrast.close();vectors.release();empty.release();sift.clear();
         try{session.close();}catch(OrtException ignored){}
     }
 
@@ -407,6 +409,15 @@ final class PokeVision implements AutoCloseable {
         if(BattleGate.identicalMegas(patterns.species,patterns.form,patterns.best,
                 patterns.runnerSpecies,patterns.runnerForm,patterns.second))
             return BattleGate.MEGA_CHOICE;
+        // The two apples share one sprite. Only a strong matching pair
+        // warrants a question. Toxtricity has one G-Max drawing for both forms.
+        if(patterns.best>=.73f && (patterns.form==10216 || patterns.form==10217) &&
+           (margin>=.085f || (patterns.second>=.70f &&
+           ((patterns.form==10216 && patterns.runnerForm==10217) ||
+            (patterns.form==10217 && patterns.runnerForm==10216)))))
+            return BattleGate.APPLE_CHOICE;
+        if(patterns.form==10219 && patterns.best>=.73f && margin>=.085f)
+            return BattleGate.TOXTRICITY_CHOICE;
         // Both Mega Meowstic sprites are identical in some packs.
         if(patterns.best>=.73f && margin<.035f && patterns.species==678 &&
            patterns.runnerSpecies==678 && ((patterns.form==10314 && patterns.runnerForm==10326) ||
@@ -421,7 +432,23 @@ final class PokeVision implements AutoCloseable {
             }
             if(margin<.035f && patterns.runnerSpecies!=patterns.species)return 0;
         }
-        if(side==1 && patterns.uprightMoon())return 1005;
+        if(side==0 && patterns.pairedClaws()){style=10315;return 740;}
+        if(side==1 && !patterns.panel && patterns.uprightMoon())return 1005;
+
+        // Cross-check a weak palette match against local contrast. Similar
+        // silhouettes must still win against the nearest competing form.
+        if(!patterns.thinBand){
+            contrast.find(image,side);
+            if(contrast.best>=.50 && contrast.best-contrast.next>=.10){
+                if(contrast.key==10216)return BattleGate.APPLE_CHOICE;
+                if(contrast.key==10219)return BattleGate.TOXTRICITY_CHOICE;
+                style=contrast.key==10314?11020:contrast.key;
+                return contrast.id;
+            }
+            if(contrast.best>=.64 && contrast.runner==contrast.id && contrast.best-contrast.next<.1)
+                return contrast.id; // Shape is clear, but color variants are tied.
+            if(patterns.panel || contrast.panel)return 0;
+        }
         int id=classifyViews(image,side);
         if(id==0)id=alternate(image,side);
         // Rescue a missed view only when shape and multi-color evidence agree.
@@ -435,11 +462,11 @@ final class PokeVision implements AutoCloseable {
             }finally{small.release();}
         }
         // Partial matches may refine a confirmed species but cannot replace it.
-        if(patterns.best>=.55f && margin>=.065f && id==patterns.species){
+        if(patterns.form!=10219 && patterns.form!=10216 && patterns.form!=10217 && patterns.best>=.55f && margin>=.065f && id==patterns.species){
             style=patterns.form;
             return id;
         }
-        if(patterns.best>=.65f && margin>=.085f && id==0){
+        if(patterns.form!=10219 && patterns.form!=10216 && patterns.form!=10217 && patterns.best>=.65f && margin>=.085f && id==0){
             int slot=side*N+patterns.species-1;
             for(int k=refs.start[slot];k<refs.start[slot+1];k++){
                 if(peak[k]>.46f){style=patterns.form;return patterns.species;}
@@ -456,6 +483,8 @@ final class PokeVision implements AutoCloseable {
             if(side==0){style=10277;return 1024;} // Stellar shell
             return 1005; // Roaring Moon, front
         }
+        if((id==841 || id==842) && (patterns.form==10216 || patterns.form==10217))
+            return BattleGate.APPLE_CHOICE;
         if(id==741){
             Mat box=focus(image);
             try{style=plumage(box==null?image:box,false);}

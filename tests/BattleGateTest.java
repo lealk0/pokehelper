@@ -71,6 +71,18 @@ public class BattleGateTest {
             assert g.moving(pixels,stride,w,h,b);
             assert !g.moving(pixels,stride,w,h,b);
         }
+        for(int mode=0;mode<5;mode++){
+            g=new BattleGate();
+            g.step(pair(25,7),0);
+            g.step(pair(25,7),260);
+            g.step(new int[]{609,7,10291,0},520);
+            g.step(new int[]{609,7,10291,0},780);
+            g.step(mode==1?null:pair(0,7),1040);
+            if(mode==2)g.step(pair(0,7),1300);
+            g.step(new int[]{609,7,mode==3?609:10291,0},mode==4?2100:1560);
+            assert g.confirmed[0]==(mode==0?609:25);
+            assert g.confirmed[1]==7;
+        }
         System.out.println("PASS battle gate and custom crops");
     }
 }

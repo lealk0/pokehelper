@@ -15,7 +15,7 @@ import {
   type Sample,
 } from "./vision";
 import { dex, localized, findSpecies, forGame } from "./data";
-import { matcher, advanceBattle, empty, MEGA_CHOICE, resolveMega } from "./match";
+import { matcher, advanceBattle, empty, isTie, tieOptions, type BattleChoice, resolveMega } from "./match";
 
 import { TeamPanel, readTeams, emptyTeam } from "./TeamPanel";
 import { nicknameID, importParty, type Team } from "./team";
@@ -190,9 +190,9 @@ export function useScanner() {
   const [stale, delay] = useState(false);
   const [signals, update] = useState([empty(), empty()]);
   const readings = signals.map(resolveMega);
-  const tied = signals.map(r => r.id === MEGA_CHOICE);
-  function chooseMega(side: number, choice?: 380 | 381) {
-    update(old => old.map((r,i) => i === side && r.id === MEGA_CHOICE ? { ...r, choice } : r));
+  const tied = signals.map(r => isTie(r.id) ? tieOptions[r.id] : null);
+  function chooseMega(side: number, choice?: BattleChoice) {
+    update(old => old.map((r,i) => i === side && isTie(r.id) && r.id === signals[i].id ? { ...r, choice } : r));
   }
   const last = useRef([0, 0]);
   const expired = useRef([false, false]);
@@ -297,7 +297,7 @@ export function useScanner() {
             last.current[i] = revision;
             expired.current[i] = false;
             if (method === "ai") {
-              const id = text[i] === String(MEGA_CHOICE) ? MEGA_CHOICE : aiSpecies(text[i]);
+              const id = isTie(Number(text[i])) ? Number(text[i]) : aiSpecies(text[i]);
               text[i] = "";
               from[i] = id ? "IA" : "—";
               return id;
@@ -1056,7 +1056,7 @@ export function Scanner({
               {r} · {s.sources[i]} {s.lines[i] || ""}
               <br />
               <em>
-                {s.tied[i] && !s.readings[i].id ? "Mega Latias / Mega Latios" : s.readings[i].id
+                {s.tied[i] && !s.readings[i].id ? (s.tied[i]?.[0] === 380 ? "Mega Latias / Mega Latios" : s.tied[i]?.[0] === 841 ? "Flapple / Appletun" : "Toxtricity G-Max") : s.readings[i].id
                   ? [localized(dex[s.readings[i].id - 1], lang),
                      forGame(dex[s.readings[i].id - 1], 8, lang, s.readings[i].form?.id).formLabel]
                       .filter(Boolean).join(" · ")

@@ -168,11 +168,12 @@ function App() {
   const megaQuestion = (i: number) => (
     <div className="megaChoice" role="group" aria-label={role[i]}>
       <p>{t("¿Cuál es?", "Which one?")}</p>
-      {([380,381] as const).map(id => (
+      {scan.tied[i]?.map(id => (
         <button key={id} onClick={() => {
           correct(i,-1);
           scan.chooseMega(i,id);
-        }}>Mega {localized(dex[id - 1],lang)}</button>
+        }}>{id >= 10000 ? formOptions(849,lang).find(x => x.key === id)?.label
+              : (id < 400 ? "Mega " : "") + localized(dex[id - 1],lang)}</button>
       ))}
     </div>
   );

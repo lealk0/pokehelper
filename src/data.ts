@@ -232,7 +232,9 @@ export function forGame(s: Species, game: number, lang = 0, style = 0) {
     // Keep regional and Mega artwork separate from national and imported sprites.
     artId: variant ? style : dancer ? 11000 + style : s.id,
     region: variant?.[3] || (!lang && s.region === "Unova" ? "Teselia" : s.region),
-    size: variant && variant[7] && variant[8] ? variant[7]/10 + " m · " + variant[8]/10 + " kg" : s.size,
+    // G-Max weights are unknown. The data source uses a placeholder.
+    size: variant && style>=10195 && style<=10228 ? variant[7]/10 + " m · ? kg"
+      : variant && variant[7] && variant[8] ? variant[7]/10 + " m · " + variant[8]/10 + " kg" : s.size,
     typeIds: ids, slots,
     stats,
     types: ids.map(element),

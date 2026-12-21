@@ -385,7 +385,7 @@ test("every selectable form has a distinct offline portrait", () => {
       choices.add(artId);
     }
   }
-  assert.equal(choices.size,225);
+  assert.equal(choices.size,264);
   assert.equal(forGame(dex[5],8,0,10171).artId,6);
   const kinds = {};
   for (const batch of new Set([...choices].map(id=>Math.floor((id-1)/40)))) {
@@ -408,7 +408,7 @@ test("every selectable form has a distinct offline portrait", () => {
     }
   }
   assert.equal(choices.size,0);
-  assert.deepEqual(kinds,{Idle:151, Walk:4, GIF:16, Fija:54});
+  assert.deepEqual(kinds,{Idle:151, Walk:4, GIF:28, Fija:81});
 });
 
 test("Arcanine keeps national ID when the confirmed form switches on either side", () => {
@@ -445,12 +445,12 @@ test("pattern banks cover both views with valid geometry and form IDs", () => {
     }
     assert.equal(seen.size,1025);
     const megaKeys=Object.keys(variants).filter(k=>variants[k][1].startsWith("Mega"));
-    assert.equal(megaKeys.length,92);
+    assert.equal(megaKeys.length,97);
     const legendaryIds = new Set([144, 145, 146, 150, 243, 244, 245, 249, 250, 377, 378, 379, 380, 381, 382, 383, 384, 480, 481, 482, 483, 484, 485, 486, 487, 488, 638, 639, 640, 641, 642, 643, 644, 645, 646, 716, 717, 718, 772, 773, 785, 786, 787, 788, 789, 790, 791, 792, 800, 888, 889, 890, 891, 892, 894, 895, 896, 897, 898, 905, 1001, 1002, 1003, 1004, 1007, 1008, 1014, 1015, 1016, 1017, 1024]);
     const legendaryForms = Object.keys(variants).filter(k=>legendaryIds.has(variants[k][0]));
     assert.equal(legendaryIds.size,71);
-    assert.equal(legendaryForms.length,36);
-    for(const key of [...megaKeys,...legendaryIds,...legendaryForms])
+    assert.equal(legendaryForms.length,39);
+    for(const key of [...Array.from({length:33},(_,i)=>10195+i),...megaKeys,...legendaryIds,...legendaryForms])
       assert.ok(keys.has(Number(key)), "missing form "+key+" side "+side);
   }
   // Two pairs of RGB detail patches in player/opponent order.
@@ -556,4 +556,30 @@ test("Portuguese covers interface strings, forms, species and ability slots", ()
   assert.equal(forGame(dex[5],8,1).ability,"Blaze");
   assert.match(forGame(dex[5],8,2).weak,/Pedra ×4/);
   assert.equal(forGame(dex[645],8,2,10023).formLabel,"Branco");
+});
+
+test("shared Gigamax art only accepts the current pair and resets on switch",()=>{
+  for(const [token,choices] of [[-2,[841,842]],[-3,[10219,10228]]]){
+    const r=advanceBattle(advanceBattle(empty(),token,100,0),token,300,0);
+    assert.equal(resolveMega(r).id,0);
+    assert.equal(resolveMega({...r,choice:381}).id,0);
+    for(const choice of choices){
+      const picked=advanceBattle({...r,choice},token,500,0);
+      const out=resolveMega(picked);
+      assert.equal(out.id,token===-2?choice:849);
+      assert.equal(out.form.id,token===-2?choice+9375:choice);
+      assert.equal(resolveMega(advanceBattle(advanceBattle(picked,-1,700,0),-1,900,0)).id,0);
+    }
+  }
+});
+
+test("Gigamax profiles keep distinct styles and do not invent a weight",()=>{
+  for (let k=10195;k<=10228;k++){
+    const s=forGame(dex[variants[k][0]-1],8,0,k);
+    assert.ok(s.formLabel.startsWith("Gigamax"));
+    assert.ok(s.size.endsWith("? kg"));
+  }
+  assert.deepEqual(forGame(dex[891],8,1,10226).types,["Fighting","Dark"]);
+  assert.deepEqual(forGame(dex[891],8,1,10227).types,["Fighting","Water"]);
+  assert.notDeepEqual(forGame(dex[848],8,1,10219).slots,forGame(dex[848],8,1,10228).slots);
 });

@@ -256,7 +256,13 @@
     "Mega Curly": "Mega Curvado",
     "Mega Droopy": "Mega Caído",
     "Mega Stretchy": "Mega Esticado",
-    "Mega ♀": "Mega ♀"
+    "Mega ♀": "Mega ♀",
+    "Gigantamax": "Gigamax",
+    "Gigantamax Amped": "Gigamax Aguda",
+    "Gigantamax Single Strike": "Gigamax Golpe Decisivo",
+    "Gigantamax Rapid Strike": "Gigamax Golpe Fluido",
+    "Gigantamax Low Key": "Gigamax Grave",
+    "Mega Original Color": "Mega Cor Original"
   },
   "abilities": {
     "Stench": "Mau Cheiro",

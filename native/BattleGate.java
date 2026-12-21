@@ -8,7 +8,7 @@ final class BattleGate {
     static final int GRACE=5000;
     // A stable, non-dex token so a tie can cross the same temporal gate as
     // other readings without choosing a species or stopping the other side.
-    static final int MEGA_CHOICE=-1;
+    static final int MEGA_CHOICE=-1, APPLE_CHOICE=-2, TOXTRICITY_CHOICE=-3;
     static boolean identicalMegas(int a,int fa,float first,int b,int fb,float second){
         if(first<.73f || second<.70f || Math.abs(first-second)>=.085f)return false;
         return (a==380 && fa==10062 && b==381 && fb==10063)
@@ -18,6 +18,10 @@ final class BattleGate {
     private boolean initialized;
     private final long[] last={-1,-1};
     private final int[] repeats=new int[2];
+    // Preserve one interrupted vote sequence within an active encounter.
+    // Saved votes never schedule work or refresh a confirmed reading.
+    private final int[] interrupted=new int[2];
+    private final long[] validUntil=new long[2];
     private long pendingAt=-1;
     private int visibility;
     private int state=WAIT;
@@ -102,7 +106,10 @@ final class BattleGate {
     // a scene transition. Refresh and expire each confirmed side independently.
     int step(int[] sample,long now){return step(sample,now,3);}
     int step(int[] sample,long now,int fresh){
-        if(sample==null)transition=true;
+        if(sample==null){
+            transition=true;
+            interrupted[0]=interrupted[1]=repeats[0]=repeats[1]=0;
+        }
         for(int i=0;i<2;i++){
             if(last[i]>=0 && now-last[i]>=GRACE){
                 confirmed[i]=confirmed[i+2]=0;
@@ -121,11 +128,16 @@ final class BattleGate {
             // Skipped sides cannot vote for a candidate or refresh a stale ID.
             if((fresh&(1<<i))==0)continue;
             if((mask&(1<<i))==0){
+                interrupted[i]=!reset && !entering && sample!=null ? repeats[i] : 0;
+                validUntil[i]=now+800;
                 stable[i]=repeats[i]=0;
                 holding|=confirmed[i]!=0;
                 continue;
             }
             int id=sample[i],form=sample[i+2];
+            if(!entering && !reset && interrupted[i]>0 && now<=validUntil[i] &&
+               candidate[i]==id && candidate[i+2]==form)repeats[i]=interrupted[i];
+            interrupted[i]=0;
             if(id==confirmed[i]){
                 last[i]=now;
                 if(form==0 || form==confirmed[i+2]){

@@ -62,7 +62,23 @@ final class SpritePatterns {
     private final int[] count=new int[32768],sx=new int[32768],sy=new int[32768],top=new int[TOP];
     private final int[] red=new int[32768],green=new int[32768],blue=new int[32768];
     private final int[] rr=new int[14],gg=new int[14],bb=new int[14];
-    private int width,height;
+    private int width,height,firstRow,lastRow;
+    private final byte[] gray=new byte[LIMIT*LIMIT];
+    boolean panel,thinBand;
+    boolean heavyPanel(){return panel && lastRow-firstRow<height*.77f;}
+    // A dark header plus smooth background is not a sprite. Require edges
+    // outside the band, ignoring the seam and isolated weather particles.
+    private boolean hasEdges(){
+        int hits=0,dark=0;
+        for(int y=firstRow+5;y<lastRow-6;y++)
+            for(int j=y*width+1;j<(y+1)*width-3;j++){
+                int a=gray[j]&255;
+                if(a<115)dark++;
+                if(Math.abs(a-(gray[j+2]&255))>68 || Math.abs(a-(gray[j+2*width]&255))>68)hits++;
+                if(dark>=width*height/300 && hits>=Math.max(16,width*height/1500))return true;
+            }
+        return false;
+    }
     int species,form,runnerSpecies,runnerForm;
     boolean flat;
     float best,second;
@@ -109,10 +125,52 @@ final class SpritePatterns {
         return first>n/(side==0?40:600) && second>n/(side==0?1200:400);
     }
     private final RoaringMoon moon=new RoaringMoon(LIMIT*LIMIT);
+    // Some back poses lose both tips under the HUD. Search for two broad
+    // pale claws with violet rims, gold between them and a pale body below.
+    // Reuse the bounded RGB buffer, without another inference or screen read.
+    private int clawColor(int x,int y){
+        int i=(y*width+x)*3;
+        int r=rgb[i]&255,g=rgb[i+1]&255,b=rgb[i+2]&255;
+        if(r>=157 && Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<22)return 1;
+        if(r<122 && b-r>22 && b-g>20)return 2;
+        if(r>150 && r-b>68 && g-b>38)return 3;
+        return 0;
+    }
+    private boolean patch(int x,int y,int radius,int color,int percent){
+        int n=0,hits=0;
+        for(int j=Math.max(0,y-radius);j<=Math.min(height-1,y+radius);j+=2)
+            for(int i=Math.max(0,x-radius);i<=Math.min(width-1,x+radius);i+=2){
+                n++;
+                if(clawColor(i,j)==color)hits++;
+            }
+        return n>4 && hits*100>=n*percent;
+    }
+    boolean pairedClaws(){
+        if(width<60 || height<45)return false;
+        for(int y=4;y<height*3/4;y+=3){
+            int last=-1,length=0;
+            for(int x=0;x<width;){
+                if(clawColor(x,y)!=1){x++;continue;}
+                int start=x++;
+                while(x<width && clawColor(x,y)==1)x++;
+                int span=x-start,center=start+span/2;
+                if(span<Math.max(9,width/12))continue;
+                int d=center-last,mid=(center+last)/2;
+                if(last>=0 && d>=width/4 && d<width*4/5 &&
+                   Math.min(span,length)*4>d && Math.max(span,length)*3<d*2 &&
+                   patch(last,y,d/10,1,65) && patch(center,y,d/10,1,65) &&
+                   patch(last,y-d/5,d/8,2,17) && patch(center,y-d/5,d/8,2,17) &&
+                   patch(mid,y+d/2,d/7,1,35) &&
+                   (patch(mid-d/8,y+d/8,d/7,3,3) || patch(mid,y,d/6,3,3)))return true;
+                last=center;length=span;
+            }
+        }
+        return false;
+    }
     boolean uprightMoon(){return moon.matches(rgb,width,height);}
     boolean hasForm(int side,int id){return banks[side].hasForm[id];}
     void match(Mat src,int side){
-        flat=false;species=form=runnerSpecies=runnerForm=0;best=second=0;
+        thinBand=panel=false;flat=false;species=form=runnerSpecies=runnerForm=0;best=second=0;
         width=height=0;
         int w=src.cols(),h=src.rows();
         if(Math.min(w,h)<24)return;
@@ -124,6 +182,16 @@ final class SpritePatterns {
             Imgproc.resize(src,small,new Size(width,height),0,0,Imgproc.INTER_NEAREST);
             small.get(0,0,rgb);
         }finally{small.release();}
+        // Exclude text bands from color counts, anchor positions and geometry.
+        for(int j=0,i=0;j<width*height;j++,i+=3)
+            gray[j]=(byte)(((rgb[i]&255)+2*(rgb[i+1]&255)+(rgb[i+2]&255))>>2);
+        firstRow=Contrast.border(gray,width,height,false);
+        lastRow=height-Contrast.border(gray,width,height,true);
+        panel=firstRow>0 || lastRow<height;
+        // Small status strips leave the original crop geometry intact.
+        thinBand=panel && !heavyPanel();
+        if(thinBand){firstRow=0;lastRow=height;panel=false;}
+        if(panel && !hasEdges()){flat=true;return;}
         int n=histogram();
         Bank bank=banks[side];
         for(int a=0;a<n;a++)for(int b=a+1;b<n;b++){
@@ -194,7 +262,7 @@ final class SpritePatterns {
     }
     private int histogram(){
         Arrays.fill(count,0);
-        for(int y=0,i=0;y<height;y++)for(int x=0;x<width;x++){
+        for(int y=firstRow,i=firstRow*width*3;y<lastRow;y++)for(int x=0;x<width;x++){
             int r=rgb[i++]&255,g=rgb[i++]&255,b=rgb[i++]&255;
             int k=((r>>3)<<10)|((g>>3)<<5)|(b>>3);
             if(count[k]++==0){sx[k]=sy[k]=red[k]=green[k]=blue[k]=0;}
@@ -279,7 +347,7 @@ final class SpritePatterns {
         for(int i=0;i<data.length;i+=3){
             if(i==96 && hits<(clipped?7:10))return 0;
             int x=Math.round(left+scale*(data[i]+.5f)),y=Math.round(topY+scale*(data[i+1]+.5f));
-            if(x<0||y<0||x>=width||y>=height)continue;
+            if(x<0||y<firstRow||x>=width||y>=lastRow)continue;
             visible++;
             int pos=(y*width+x)*3,c=data[i+2];
             int r=(rgb[pos]&255)-rr[c],g=(rgb[pos+1]&255)-gg[c],b=(rgb[pos+2]&255)-bb[c];
